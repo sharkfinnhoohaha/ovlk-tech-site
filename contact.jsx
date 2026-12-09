@@ -31,7 +31,7 @@ const KINDS = [
 ];
 
 const TIMELINES = ["This month", "1–3 months", "3–6 months", "Just exploring"];
-const BUDGETS   = ["Under $5k", "$5–10k", "$10–25k", "$25k+", "Not sure"];
+const BUDGETS   = ["Under $2k", "$2–5k", "$5–10k", "$10k+", "Not sure"];
 
 /* ------------------------------------------------------------
    Form delivery config

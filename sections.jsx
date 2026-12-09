@@ -108,7 +108,7 @@ function IntroBlock({ density, accent }) {
           {[
             ["01", "Strategy first", "We work out what the business actually needs before deciding whether software is the answer."],
             ["02", "Safe for your team", "Demo modes, undo for deletes, audit logs: guardrails so staff can use it with confidence."],
-            ["03", "Yours to own", "What we build for you belongs to you, with support available after launch if you want it."],
+            ["03", "Yours to own", "You can own what we build outright, and we usually recommend it. Support after launch is there if you want it."],
           ].map(([n, h, p], i) => (
             <div key={n} className="ovlk-stat-cell" style={{
               padding: i === 0 ? "48px 40px 40px 0" : "48px 40px 40px 40px",
@@ -373,8 +373,8 @@ function ProcessSection({ density, accent }) {
       meta: "Working previews",
       tag: "Ship" },
     { n: "04", t: "Hand-off",
-      d: "Your team gets walked through it, you own what was built, and support and maintenance are there if you want them.",
-      meta: "Yours to keep",
+      d: "Your team gets walked through it. You have the option to own what was built outright, and support and maintenance are there if you want them.",
+      meta: "Option to own",
       tag: "Hand off" },
   ];
   const [active, setActive] = React.useState(0);
@@ -722,9 +722,9 @@ function VisualHandoff({ accent }) {
 
 /* ---------- Selected work ---------- */
 const CASES = [
-  { client: "Ventura Forward", year: 2026, status: "Active",
+  { client: "Ventura Forward", year: 2026, status: "In daily use",
     title: "A client dashboard and portal for a community organization",
-    summary: "Ventura Forward needed a reliable way to keep track of its clients, and those clients were asking for more transparency. Overlook Strategy worked out the plan; Overlook Tech built the software at the centre of it: a dashboard for staff and a portal for clients.",
+    summary: "Ventura Forward needed a reliable way to keep track of its clients, and those clients were asking for more transparency. Overlook Strategy worked out the plan; Overlook Tech built the software at the centre of it: a dashboard for staff and a portal for clients. It's in daily use with real clients.",
     points: [
       "Every client, package and conversation in one place",
       "An inbox that flags any client with no contact in 14+ days",
@@ -767,7 +767,7 @@ function FeaturedWork({ density, accent }) {
 
         <div className="reveal" style={{ marginTop: 64 }}>
           {CASES.map((c, i) => {
-            const isLive = c.status === "Live" || c.status === "Active";
+            const isLive = c.status === "Live" || c.status === "In daily use";
             const Wrap = c.url ? "a" : "div";
             const wrapProps = c.url
               ? { href: c.url, target: "_blank", rel: "noopener noreferrer",
