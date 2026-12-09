@@ -62,7 +62,7 @@ async function build() {
 
   // 3. One HTML file per route
   const template = await readFile(join(root, "src/template.html"), "utf8");
-  const origin = "https://ovlk.tech";
+  const origin = "https://www.ovlk.tech"; // primary domain (apex redirects here)
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   for (const page of server.PAGES) {
     const url = origin + (page.path === "/" ? "/" : page.path);
