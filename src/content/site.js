@@ -9,7 +9,7 @@ export const SITE = {
   email: "info@overlookstrategy.com",
   location: "Ventura, California",
   coords: "34.2746° N // 119.2290° W",
-  origin: "https://ovlk.tech",
+  origin: "https://www.ovlk.tech",
   accent: "#c85a3f",
 };
 
