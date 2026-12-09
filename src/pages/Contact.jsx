@@ -12,7 +12,7 @@ export default function Contact() {
       <PageHeader
         idx="04" label="Contact"
         title="Tell us what you're building."
-        deck="Four short steps: what kind of project, the shape of it, and how to reach you. It takes about a minute, and you'll hear back from a person, not an autoresponder."
+        deck="Four short steps: what you need, the problem behind it, a rough budget and how to reach you. It takes about two minutes, and a person reads every one."
       />
 
       <section className="wrap contact__form">

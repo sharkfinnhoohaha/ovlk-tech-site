@@ -31,6 +31,7 @@ src/
 ├── components/        Nav, Footer, Graph, Process, ProjectForm, ui hooks
 ├── pages/             Home, Work, CaseStudy, Services, Approach, Contact, 404
 └── styles/            base, home, pages, form
+api/intake.js          serverless relay: project form -> Overlook Works intake
 public/                copied as-is (logos, favicon)
 scripts/build.mjs      bundles, pre-renders every route, writes sitemap
 scripts/serve.mjs      local static server
@@ -43,9 +44,13 @@ Vercel runs `npm ci` and `npm run build` and serves `dist/` (see
 
 ## Notes
 
-- The project form has no backend yet: it opens a pre-filled email to
-  info@overlookstrategy.com. Set `FORM_ENDPOINT` in
-  `src/components/ProjectForm.jsx` to post to a form service instead.
+- The project form (`/contact`) posts to `/api/intake`, which validates the
+  submission and forwards it server-to-server to the Overlook Works intake
+  queue (`https://overlook.works/api/intake`; override with `INTAKE_URL`).
+  Field mapping lives in `src/content/intake.js`. Locally, `npm run preview`
+  runs the relay in dry-run mode (it logs instead of sending); set
+  `INTAKE_DRY_RUN=0` to send for real. If sending fails, the form offers the
+  same details as a pre-filled email to info@overlookstrategy.com.
 - Home snaps between chapters on desktop (`useChapterSnap` in
   `src/components/ui.jsx`). It is off on touch devices, short viewports and
   with reduced motion.

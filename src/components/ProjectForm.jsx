@@ -1,295 +1,319 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SITE } from "../content/site.js";
+import { BUDGETS, LIMITS, NEEDS, TIMELINES, validateIntake } from "../content/intake.js";
 import { Button } from "./ui.jsx";
 
 /* ============================================================
-   Project intake — Kind / Shape / Details / Sent.
-   With no FORM_ENDPOINT set it composes a pre-filled email, so
-   it is never a dead end.
+   Project intake: Needs / Problem / Budget / You / Sent.
+   Posts to /api/intake (api/intake.js), which forwards to the
+   Overlook Works intake queue. If that fails, the person can
+   retry or send the same details by email.
    ============================================================ */
 
-const META_C = {
-  fontFamily: "'Geist Mono', ui-monospace, monospace",
-  fontSize: 11, fontWeight: 500, letterSpacing: "0.18em", textTransform: "uppercase",
+const ENDPOINT = "/api/intake";
+const DRAFT_KEY = "ovlk:intake-draft";
+const STEPS = ["Needs", "Problem", "Budget", "You", "Sent"];
+
+// Which step owns each field, for validation and error routing.
+const STEP_FIELDS = [["needs"], ["problem"], ["budget"], ["name", "company", "email"]];
+
+const EMPTY = {
+  needs: [], problem: "", timeline: "", budget: "",
+  name: "", company: "", email: "", phone: "", referral: "", website: "",
 };
-const TEXT_C       = "#fff";
-const TEXT_C_SOFT  = "rgba(255,255,255,0.78)";
-const TEXT_C_MUTE  = "rgba(255,255,255,0.55)";
-const TEXT_C_DEEP  = "rgba(255,255,255,0.35)";
-const RULE_C       = "1px solid rgba(255,255,255,0.10)";
 
-const KINDS = [
-  { id: "website",    icon: "◇", label: "Website",            sub: "Business sites, editorial, newsletters" },
-  { id: "app",        icon: "◈", label: "Web app / dashboard", sub: "Staff dashboards, client portals, reports" },
-  { id: "automation", icon: "◉", label: "Automation",         sub: "Invoicing, reports, AI-assisted workflows" },
-  { id: "infra",      icon: "◎", label: "Infrastructure",     sub: "Hosting, domains, databases" },
-  { id: "unsure",     icon: "◌", label: "Not sure yet",       sub: "Let's start with a conversation" },
-];
-
-const TIMELINES = ["This month", "1–3 months", "3–6 months", "Just exploring"];
-const BUDGETS   = ["Under $2k", "$2–5k", "$5–10k", "$10k+", "Not sure"];
-
-/* ------------------------------------------------------------
-   Form delivery config
-   ------------------------------------------------------------
-   Point FORM_ENDPOINT at a form backend (Formspree, a Vercel
-   serverless function, Resend proxy, etc.) and submissions POST
-   there as JSON. Leave it empty and the form gracefully falls
-   back to composing a pre-filled email to the studio — so the
-   form is never a dead end, even before a backend is wired up.
-   ------------------------------------------------------------ */
-const FORM_ENDPOINT = ""; // e.g. "https://formspree.io/f/abcdwxyz"
-const STUDIO_EMAIL  = SITE.email;
-
-function buildMailto({ kind, timeline, budget, name, email, details }) {
-  const k = KINDS.find((x) => x.id === kind);
-  const subject = `Project enquiry — ${k ? k.label : "OVLK Tech"}`;
+function buildMailto(f) {
+  const needs = f.needs.map((id) => NEEDS.find((n) => n.id === id)?.label).filter(Boolean);
   const body = [
-    `Name: ${name || "—"}`,
-    `Email: ${email || "—"}`,
-    `Kind: ${k ? k.label : "—"}`,
-    `Timeline: ${timeline || "—"}`,
-    `Budget: ${budget || "—"}`,
+    `Name: ${f.name || "—"}`,
+    `Company: ${f.company || "—"}`,
+    `Email: ${f.email || "—"}`,
+    f.phone && `Phone: ${f.phone}`,
+    `Needs: ${needs.join(", ") || "—"}`,
+    `Timeline: ${f.timeline || "—"}`,
+    `Budget: ${f.budget || "—"}`,
     "",
-    "Details:",
-    details || "—",
-  ].join("\n");
-  return `mailto:${STUDIO_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    f.problem || "",
+  ].filter((l) => l !== false && l !== "").join("\n");
+  const subject = `Project enquiry from ovlk.tech${f.company ? ` · ${f.company}` : ""}`;
+  return `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-/* ============================================================
-   ProjectForm — the multi-step intake form. Lives on its own
-   page (Start a project.html). Hosts the same Kind / Shape /
-   Details / Sent flow that used to live in ContactSection.
-   ============================================================ */
-export default function ProjectForm({ accent = "#c85a3f" }) {
-  const [step, setStep]       = useState(0);
-  const [kind, setKind]       = useState(null);
-  const [timeline, setTimeline] = useState(null);
-  const [budget, setBudget]   = useState(null);
-  const [name, setName]       = useState("");
-  const [email, setEmail]     = useState("");
-  const [details, setDetails] = useState("");
-  const [sending, setSending] = useState(false);
-  const [error, setError]     = useState(null);
-  const [viaEmail, setViaEmail] = useState(false);
+export default function ProjectForm() {
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState(EMPTY);
+  const [shown, setShown] = useState({});        // steps whose errors are visible
+  const [serverErrors, setServerErrors] = useState({});
+  const [status, setStatus] = useState("idle");   // idle | sending | failed
+  const [shake, setShake] = useState(0);
+  const bodyRef = useRef(null);
+  const restored = useRef(false);
 
-  const stepNames = ["Kind", "Shape", "Details", "Sent"];
-
-  const canAdvance = (() => {
-    if (step === 0) return kind != null;
-    if (step === 1) return timeline != null && budget != null;
-    if (step === 2) return name.trim() && /.+@.+\..+/.test(email);
-    return true;
-  })();
-
-  async function submit() {
-    const payload = { kind, timeline, budget, name, email, details, source: "ovlk.tech /start" };
-    setSending(true);
-    setError(null);
+  // Restore an unfinished draft (after hydration, so markup matches)
+  useEffect(() => {
     try {
-      if (FORM_ENDPOINT) {
-        const res = await fetch(FORM_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error(`Request failed (${res.status})`);
-        setViaEmail(false);
-      } else {
-        // No backend wired up yet — hand off to the user's email client
-        window.location.href = buildMailto(payload);
-        setViaEmail(true);
+      const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        setForm({ ...EMPTY, ...saved.form, website: "" });
+        if (Number.isInteger(saved.step) && saved.step >= 0 && saved.step < 4) setStep(saved.step);
       }
-      setSending(false);
-      setStep(3);
-    } catch (e) {
-      setSending(false);
-      setError(`Couldn't send that just now — please email ${STUDIO_EMAIL} directly.`);
-    }
+    } catch {}
+    restored.current = true;
+  }, []);
+  useEffect(() => {
+    if (!restored.current) return;
+    try {
+      if (step >= 4) sessionStorage.removeItem(DRAFT_KEY);
+      else sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ step, form: { ...form, website: "" } }));
+    } catch {}
+  }, [form, step]);
+
+  const { errors: liveErrors } = validateIntake(form);
+  const errors = { ...liveErrors, ...serverErrors };
+  const stepHasErrors = (i) => STEP_FIELDS[i]?.some((f) => liveErrors[f]);
+  const errFor = (field) => {
+    const i = STEP_FIELDS.findIndex((fs) => fs.includes(field));
+    return shown[i] ? errors[field] : undefined;
+  };
+
+  function set(field, value) {
+    setForm((f) => ({ ...f, [field]: value }));
+    if (serverErrors[field]) setServerErrors(({ [field]: _, ...rest }) => rest);
+  }
+
+  function toggleNeed(id) {
+    setForm((f) => {
+      const has = f.needs.includes(id);
+      let needs = has ? f.needs.filter((n) => n !== id) : [...f.needs, id];
+      // "Not sure yet" stands alone
+      if (!has) needs = id === "unsure" ? ["unsure"] : needs.filter((n) => n !== "unsure");
+      return { ...f, needs };
+    });
+  }
+
+  function focusFirstError(i) {
+    requestAnimationFrame(() => {
+      const field = STEP_FIELDS[i].find((f) => errors[f] || liveErrors[f]);
+      const el = bodyRef.current?.querySelector(`[data-field="${field}"]`);
+      el?.focus({ preventScroll: false });
+    });
+  }
+
+  function goTo(i) {
+    setStep(i);
+    // Keep the top of the form in view on small screens
+    const top = bodyRef.current?.closest(".pform")?.getBoundingClientRect().top;
+    if (top != null && top < 0) window.scrollBy({ top: top - 96, behavior: "smooth" });
   }
 
   function next() {
-    if (!canAdvance || sending) return;
-    if (step === 2) { submit(); }
-    else { setStep((s) => Math.min(3, s + 1)); }
+    if (status === "sending") return;
+    if (stepHasErrors(step)) {
+      setShown((s) => ({ ...s, [step]: true }));
+      setShake((n) => n + 1);
+      focusFirstError(step);
+      return;
+    }
+    if (step === 3) submit();
+    else goTo(step + 1);
   }
-  function back() { setStep((s) => Math.max(0, s - 1)); }
+  function back() { if (step > 0 && status !== "sending") goTo(step - 1); }
+
+  async function submit() {
+    setStatus("sending");
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(form),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 422 && body.errors) {
+        setServerErrors(body.errors);
+        const first = STEP_FIELDS.findIndex((fs) => fs.some((f) => body.errors[f]));
+        setShown((s) => ({ ...s, [first]: true }));
+        setStatus("idle");
+        goTo(first < 0 ? 3 : first);
+        return;
+      }
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+      setStatus("idle");
+      goTo(4);
+    } catch {
+      setStatus("failed");
+    }
+  }
+
   function reset() {
-    setStep(0); setKind(null); setTimeline(null); setBudget(null);
-    setName(""); setEmail(""); setDetails(""); setError(null); setViaEmail(false);
+    setForm(EMPTY); setShown({}); setServerErrors({}); setStatus("idle"); goTo(0);
   }
 
   function onKeyDown(e) {
-    if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); next(); }
+    if (e.key === "Enter" && e.target.tagName === "INPUT" && step < 4) { e.preventDefault(); next(); }
   }
 
+  const sending = status === "sending";
+
   return (
-    <div className="pform" onKeyDown={onKeyDown}>
-      {/* Step header */}
-      <div className="pform__head" style={{
-        display: "flex", justifyContent: "space-between", alignItems: "center",
-        padding: "20px 28px", borderBottom: RULE_C,
-      }}>
-        <div style={{ ...META_C, color: TEXT_C_MUTE,
-          display: "inline-flex", alignItems: "center", gap: 12,
-        }}>
-          <span style={{ color: accent }}>{String(Math.min(step + 1, stepNames.length)).padStart(2, "0")}</span>
-          <span style={{ color: TEXT_C_DEEP }}>//</span>
-          <span>{stepNames[step]}</span>
-        </div>
-        <div style={{ display: "flex", gap: 6 }}>
-          {stepNames.map((_, i) => (
-            <span key={i} style={{
-              width: 24, height: 2,
-              background: i <= step ? accent : "rgba(255,255,255,0.15)",
-              transition: "background 240ms ease",
-            }} />
+    <form className="pform" onKeyDown={onKeyDown} onSubmit={(e) => { e.preventDefault(); next(); }} noValidate>
+      <div className="pform__head">
+        <p className="pform__step">
+          <span className="pform__num">{String(Math.min(step + 1, 4)).padStart(2, "0")}</span>
+          <span className="pform__sep">//</span>
+          <span>{STEPS[step]}</span>
+        </p>
+        <ol className="pform__bars" aria-label={`Step ${Math.min(step + 1, 4)} of 4`}>
+          {STEPS.slice(0, 4).map((s, i) => (
+            <li key={s} className={i <= step ? "is-on" : undefined} />
           ))}
-        </div>
+        </ol>
       </div>
 
-      {/* Step body */}
-      <div key={step} className="form-step" style={{ padding: "48px 28px 28px", minHeight: 460 }}>
+      <div ref={bodyRef} key={step} className="form-step pform__body" aria-live="polite">
         {step === 0 && (
-          <StepKind kind={kind} setKind={setKind} accent={accent} />
+          <fieldset className="pf-set">
+            <legend className="pf-q">What do you need? <span className="pf-q__hint">Pick any that apply</span></legend>
+            <div className="pf-kinds" data-field="needs" tabIndex={-1}>
+              {NEEDS.map((k) => {
+                const on = form.needs.includes(k.id);
+                return (
+                  <button key={k.id} type="button" aria-pressed={on} onClick={() => toggleNeed(k.id)}
+                    className={"ovlk-tcard pf-kind" + (on ? " is-active" : "")}>
+                    <span className="ovlk-tcard-icon" aria-hidden="true">{k.icon}</span>
+                    <span className="pf-kind__label">{k.label}</span>
+                    <span className="pf-kind__sub">{k.sub}</span>
+                    <span className="pf-kind__check" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+            <FieldError msg={errFor("needs")} shake={shake} />
+          </fieldset>
         )}
+
         {step === 1 && (
-          <StepShape
-            timeline={timeline} setTimeline={setTimeline}
-            budget={budget} setBudget={setBudget}
-            accent={accent}
-          />
+          <div className="pf-stack">
+            <Field label="What are you trying to solve?" error={errFor("problem")} shake={shake}
+              hint="The problem matters more than the solution you have in mind.">
+              <textarea data-field="problem" value={form.problem} rows={5} autoFocus
+                maxLength={LIMITS.problem}
+                onChange={(e) => set("problem", e.target.value)}
+                placeholder="e.g. We track clients in three spreadsheets and invoices go out late."
+                aria-invalid={!!errFor("problem")} />
+            </Field>
+            <fieldset className="pf-set">
+              <legend className="pf-q">When would you like to start? <span className="pf-q__hint">Optional</span></legend>
+              <div className="pf-chips">
+                {TIMELINES.map((t) => (
+                  <Chip key={t} active={form.timeline === t}
+                    onClick={() => set("timeline", form.timeline === t ? "" : t)}>{t}</Chip>
+                ))}
+              </div>
+            </fieldset>
+          </div>
         )}
+
         {step === 2 && (
-          <StepDetails
-            name={name} setName={setName}
-            email={email} setEmail={setEmail}
-            details={details} setDetails={setDetails}
-            accent={accent}
-          />
+          <fieldset className="pf-set">
+            <legend className="pf-q">Rough budget (USD)</legend>
+            <div className="pf-chips" data-field="budget" tabIndex={-1}>
+              {BUDGETS.map((b) => (
+                <Chip key={b.value} active={form.budget === b.value}
+                  onClick={() => set("budget", b.value)}>{b.label}</Chip>
+              ))}
+            </div>
+            <FieldError msg={errFor("budget")} shake={shake} />
+            <p className="pf-note">
+              A range is enough. We agree the actual scope and price with you, in writing,
+              before any work starts.
+            </p>
+          </fieldset>
         )}
+
         {step === 3 && (
-          <StepSent
-            accent={accent}
-            summary={{ kind, timeline, budget, name, email }}
-            viaEmail={viaEmail}
-            onReset={reset}
-          />
+          <div className="pf-grid">
+            <Field label="Name" error={errFor("name")} shake={shake}>
+              <input data-field="name" value={form.name} autoComplete="name" autoFocus
+                maxLength={LIMITS.short} placeholder="Your name"
+                onChange={(e) => set("name", e.target.value)} aria-invalid={!!errFor("name")} />
+            </Field>
+            <Field label="Company or organization" error={errFor("company")} shake={shake}>
+              <input data-field="company" value={form.company} autoComplete="organization"
+                maxLength={LIMITS.short} placeholder="Business name"
+                onChange={(e) => set("company", e.target.value)} aria-invalid={!!errFor("company")} />
+            </Field>
+            <Field label="Email" error={errFor("email")} shake={shake}>
+              <input data-field="email" value={form.email} type="email" inputMode="email" autoComplete="email"
+                maxLength={LIMITS.short} placeholder="you@business.com"
+                onChange={(e) => set("email", e.target.value)} aria-invalid={!!errFor("email")} />
+            </Field>
+            <Field label="Phone" optional>
+              <input data-field="phone" value={form.phone} type="tel" inputMode="tel" autoComplete="tel"
+                maxLength={LIMITS.phone} placeholder="If you'd rather talk"
+                onChange={(e) => set("phone", e.target.value)} />
+            </Field>
+            <Field label="How did you hear about us?" optional wide>
+              <input data-field="referral" value={form.referral}
+                maxLength={LIMITS.short} placeholder="A referral, a search, Overlook Strategy…"
+                onChange={(e) => set("referral", e.target.value)} />
+            </Field>
+            {/* Honeypot: hidden from people and assistive tech */}
+            <div className="pf-hp" aria-hidden="true">
+              <label>Website<input tabIndex={-1} autoComplete="off" value={form.website}
+                onChange={(e) => set("website", e.target.value)} /></label>
+            </div>
+          </div>
         )}
+
+        {step === 4 && <Sent form={form} onReset={reset} />}
       </div>
 
-      {/* Error banner */}
-      {error && step < 3 && (
-        <div role="alert" style={{
-          margin: "0 28px", padding: "14px 16px",
-          border: "1px solid rgba(200,90,63,0.5)",
-          background: "rgba(200,90,63,0.12)",
-          color: "#f0c4ba",
-          fontFamily: "'Geist', sans-serif", fontSize: 13.5, lineHeight: 1.5,
-        }}>
-          {error}{" "}
-          <a href={`mailto:${STUDIO_EMAIL}`} className="link" style={{ color: "#fff" }}>
-            {STUDIO_EMAIL}
-          </a>
+      {status === "failed" && step === 3 && (
+        <div className="pf-alert" role="alert">
+          <p>That didn't go through. Nothing was lost: try again, or send the same details by email.</p>
+          <div className="pf-alert__actions">
+            <button type="button" className="link" onClick={submit}>Try again</button>
+            <a className="link" href={buildMailto(form)}>Send by email instead</a>
+          </div>
         </div>
       )}
 
-      {/* Step footer */}
-      {step < 3 && (
-        <div className="pform__foot" style={{
-          display: "flex", justifyContent: "space-between", alignItems: "center",
-          padding: "20px 28px", borderTop: RULE_C, gap: 24,
-        }}>
-          <button type="button" onClick={back} disabled={step === 0}
-            className="btn btn--ghost btn--back"
-            style={step === 0 ? { visibility: "hidden" } : undefined}>
+      {step < 4 && (
+        <div className="pform__foot">
+          <button type="button" onClick={back} disabled={step === 0 || sending}
+            className="btn btn--ghost btn--back" style={step === 0 ? { visibility: "hidden" } : undefined}>
             <span className="btn__nudge" aria-hidden="true">←</span>
             <span className="btn__label">Back</span>
           </button>
-          <div className="pform__count" style={{ ...META_C, color: TEXT_C_DEEP, whiteSpace: "nowrap" }}>
-            {step + 1} / {stepNames.length}
-          </div>
-          <Button onClick={next} disabled={!canAdvance || sending} aria-disabled={!canAdvance || sending || undefined}>
-            {sending ? "Sending…" : (step === 2 ? "Send" : "Next")}
+          <span className="pform__count">{step + 1} / 4</span>
+          <Button type="submit" aria-busy={sending || undefined} className={sending ? "is-busy" : undefined}>
+            {sending ? "Sending" : step === 3 ? "Send" : "Next"}
           </Button>
         </div>
       )}
-    </div>
+    </form>
   );
 }
 
-/* ---------- Step 1: Kind ---------- */
-function StepKind({ kind, setKind, accent }) {
+function Field({ label, hint, optional, wide, error, shake, children }) {
   return (
-    <div>
-      <p style={{
-        ...META_C, color: TEXT_C_MUTE, margin: "0 0 28px",
-      }}>What kind of project?</p>
-      <div className="ovlk-kind-grid" style={{
-        display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-        gap: 0,
-        border: RULE_C,
-      }}>
-        {KINDS.map((k, i) => {
-          const isSel = kind === k.id;
-          return (
-            <button key={k.id} type="button" aria-pressed={isSel}
-              onClick={() => setKind(k.id)}
-              className={"ovlk-tcard ovlk-kind-card" + (isSel ? " is-active" : "")}
-              style={{
-                borderRight: i < KINDS.length - 1 ? RULE_C : "none",
-              }}>
-              <div className="ovlk-tcard-icon">{k.icon}</div>
-              <div style={{
-                fontFamily: "'Geist', sans-serif", fontWeight: 500,
-                fontSize: 17, letterSpacing: "-0.015em", color: TEXT_C,
-              }}>{k.label}</div>
-              <div style={{
-                fontFamily: "'Geist', sans-serif", fontSize: 13.5, lineHeight: 1.45,
-                color: TEXT_C_MUTE,
-              }}>{k.sub}</div>
-            </button>
-          );
-        })}
-      </div>
-    </div>
+    <label className={"pf-field" + (wide ? " pf-field--wide" : "") + (error ? " has-error" : "")}>
+      <span className="pf-label">
+        {label}{optional && <span className="pf-q__hint">Optional</span>}
+      </span>
+      {hint && <span className="pf-hint">{hint}</span>}
+      {children}
+      <FieldError msg={error} shake={shake} />
+    </label>
   );
 }
 
-/* ---------- Step 2: Shape ---------- */
-function StepShape({ timeline, setTimeline, budget, setBudget, accent }) {
-  return (
-    <div style={{ display: "grid", gap: 56 }}>
-      <div>
-        <p style={{ ...META_C, color: TEXT_C_MUTE, margin: "0 0 18px" }}>Timeline</p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-          {TIMELINES.map((t) => (
-            <Chip key={t} active={timeline === t} onClick={() => setTimeline(t)} accent={accent}>{t}</Chip>
-          ))}
-        </div>
-      </div>
-      <div>
-        <p style={{ ...META_C, color: TEXT_C_MUTE, margin: "0 0 18px" }}>Budget (USD)</p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-          {BUDGETS.map((b) => (
-            <Chip key={b} active={budget === b} onClick={() => setBudget(b)} accent={accent}>{b}</Chip>
-          ))}
-        </div>
-        <p style={{
-          marginTop: 24, maxWidth: "44ch",
-          fontFamily: "'Geist', sans-serif", fontSize: 13.5, lineHeight: 1.55,
-          color: TEXT_C_MUTE,
-        }}>
-          Rough range only. We'll shape the actual scope and price with you, in writing,
-          before any work starts.
-        </p>
-      </div>
-    </div>
-  );
+function FieldError({ msg, shake }) {
+  if (!msg) return null;
+  return <span key={shake} className="pf-error" role="alert">{msg}</span>;
 }
 
-function Chip({ active, onClick, accent, children }) {
+function Chip({ active, onClick, children }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={active}
       className={"ovlk-chip" + (active ? " is-active" : "")}>
@@ -298,118 +322,32 @@ function Chip({ active, onClick, accent, children }) {
   );
 }
 
-/* ---------- Step 3: Details ---------- */
-function StepDetails({ name, setName, email, setEmail, details, setDetails, accent }) {
+function Sent({ form, onReset }) {
+  const needs = form.needs.map((id) => NEEDS.find((n) => n.id === id)?.label).join(", ");
+  const budget = BUDGETS.find((b) => b.value === form.budget)?.label;
+  const first = form.name.split(/\s+/)[0];
   return (
-    <div style={{ display: "grid", gap: 28 }}>
-      <Field label="Name">
-        <input value={name} onChange={(e) => setName(e.target.value)}
-          placeholder="Your name" autoComplete="name" autoFocus
-          style={inputStyle(accent)} />
-      </Field>
-      <Field label="Email">
-        <input value={email} onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@business.com" type="email" autoComplete="email" inputMode="email"
-          style={inputStyle(accent)} />
-      </Field>
-      <Field label="Tell us more (optional)">
-        <textarea value={details} onChange={(e) => setDetails(e.target.value)}
-          placeholder="What's the actual problem? What's been tried? Anything we should know."
-          rows={5}
-          style={{ ...inputStyle(accent), resize: "vertical", minHeight: 120 }} />
-      </Field>
-    </div>
-  );
-}
-
-function Field({ label, children }) {
-  return (
-    <label style={{ display: "block" }}>
-      <span style={{ ...META_C, color: TEXT_C_MUTE, display: "block", marginBottom: 12 }}>{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function inputStyle(accent) {
-  return {
-    width: "100%",
-    background: "transparent",
-    border: "none",
-    borderBottom: "1px solid rgba(255,255,255,0.18)",
-    color: "#fff",
-    padding: "10px 0",
-    fontFamily: "'Geist', sans-serif",
-    fontSize: 17, lineHeight: 1.5,
-    outline: "none",
-    boxSizing: "border-box",
-    letterSpacing: "-0.01em",
-    transition: "border-color 200ms ease",
-  };
-}
-
-/* ---------- Step 4: Sent ---------- */
-function StepSent({ accent, summary, viaEmail, onReset }) {
-  const k = KINDS.find((x) => x.id === summary.kind);
-  return (
-    <div style={{ paddingTop: 16 }}>
-      <div style={{
-        display: "inline-flex", alignItems: "center", gap: 12,
-        ...META_C, color: accent,
-      }}>
-        <span style={{
-          width: 8, height: 8, borderRadius: "50%", background: accent,
-          boxShadow: `0 0 12px ${accent}88`,
-        }} />
-        {viaEmail ? "Almost there" : "Sent"}
-      </div>
-      <h3 style={{
-        marginTop: 24,
-        fontFamily: "'Geist', sans-serif", fontWeight: 500,
-        fontSize: "clamp(1.7rem, 3vw, 2.4rem)", letterSpacing: "-0.025em",
-        lineHeight: 1.15, color: "#fff",
-      }}>{viaEmail
-        ? `We've opened an email for you, ${summary.name || "friend"} — just hit send.`
-        : `Thanks, ${summary.name || "friend"} — we'll be in touch soon.`}</h3>
-      {viaEmail && (
-        <p style={{
-          marginTop: 14, maxWidth: "42ch",
-          fontFamily: "'Geist', sans-serif", fontSize: 14.5, lineHeight: 1.6,
-          color: TEXT_C_MUTE,
-        }}>
-          If nothing popped up, reach us directly at{" "}
-          <a href={`mailto:${STUDIO_EMAIL}`} className="link" style={{ color: "#fff" }}>{STUDIO_EMAIL}</a>.
-        </p>
-      )}
-
-      <div className="ovlk-cols-4" style={{
-        marginTop: 40, paddingTop: 28, borderTop: RULE_C,
-        display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 24,
-      }}>
+    <div className="pf-sent">
+      <p className="pf-sent__badge"><span className="pf-sent__dot" />Received</p>
+      <h3 className="pf-sent__title">Thanks{first ? `, ${first}` : ""}. We'll be in touch within one to two business days.</h3>
+      <p className="pf-sent__p">
+        A person reads every one of these. If it's urgent, email{" "}
+        <a href={`mailto:${SITE.email}`} className="link">{SITE.email}</a>.
+      </p>
+      <dl className="pf-sent__sum">
         {[
-          ["Kind",     k ? k.label : "—"],
-          ["Timeline", summary.timeline || "—"],
-          ["Budget",   summary.budget || "—"],
-          ["Reply to", summary.email || "—"],
+          ["Needs", needs || "—"],
+          ["Timeline", form.timeline || "—"],
+          ["Budget", budget || "—"],
+          ["Reply to", form.email || "—"],
         ].map(([l, v]) => (
-          <div key={l}>
-            <p style={{ ...META_C, color: TEXT_C_MUTE, margin: 0 }}>{l}</p>
-            <p style={{
-              margin: "12px 0 0",
-              fontFamily: "'Geist', sans-serif", fontSize: 15.5,
-              color: TEXT_C, letterSpacing: "-0.005em",
-            }}>{v}</p>
-          </div>
+          <div key={l}><dt>{l}</dt><dd>{v}</dd></div>
         ))}
-      </div>
-
-      <div style={{ marginTop: 40, display: "flex", gap: 16 }}>
-        <button type="button" onClick={onReset} className="btn btn--ghost">
-          <span className="btn__label">Start another</span>
-          <span className="btn__nudge" aria-hidden="true">→</span>
-        </button>
-      </div>
+      </dl>
+      <button type="button" onClick={onReset} className="btn btn--ghost pf-sent__again">
+        <span className="btn__label">Start another</span>
+        <span className="btn__nudge" aria-hidden="true">→</span>
+      </button>
     </div>
   );
 }
-
