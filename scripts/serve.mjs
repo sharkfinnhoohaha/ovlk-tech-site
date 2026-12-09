@@ -17,8 +17,15 @@ const types = {
 
 async function exists(p) { try { return (await stat(p)).isFile(); } catch { return false; } }
 
-createServer(async (req, res) => {
-  let path = decodeURIComponent(new URL(req.url, "http://x").pathname);
+createServer((req, res) => handle(req, res).catch((e) => {
+  console.error(e);
+  if (!res.headersSent) res.writeHead(500, { "Content-Type": "text/plain" });
+  res.end("Internal error");
+})).listen(port, () => console.log(`serving dist on http://localhost:${port}`));
+
+async function handle(req, res) {
+  let path;
+  try { path = decodeURIComponent(new URL(req.url, "http://x").pathname); } catch { res.writeHead(400); return res.end(); }
   if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
   if (path === "/api/intake") return intake(req, res);
   if (path === "/start") { res.writeHead(308, { Location: "/contact" }); return res.end(); }
@@ -33,7 +40,7 @@ createServer(async (req, res) => {
   }
   res.writeHead(404, { "Content-Type": types[".html"] });
   res.end(await readFile(join(dist, "404.html")));
-}).listen(port, () => console.log(`serving dist on http://localhost:${port}`));
+}
 
 async function intake(req, res) {
   const { POST, GET } = await import("../api/intake.js");

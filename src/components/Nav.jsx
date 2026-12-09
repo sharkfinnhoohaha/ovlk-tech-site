@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "../router.jsx";
 import { NAV } from "../content/site.js";
 import { Button } from "./ui.jsx";
@@ -40,9 +40,20 @@ export default function Nav() {
   // Close the menu whenever the page changes
   useEffect(() => { setOpen(false); }, [path]);
 
+  const toggleRef = useRef(null);
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    if (!open) {
+      // Return focus to the toggle when the menu closes by key or button
+      if (wasOpen.current && document.activeElement && (document.activeElement === document.body || document.activeElement.closest("#mobile-menu"))) toggleRef.current?.focus();
+      wasOpen.current = false;
+      return;
+    }
+    wasOpen.current = true;
+    // Everything behind the full-screen menu is out of reach while it's open
+    const behind = [document.getElementById("main"), document.querySelector(".footer"), document.querySelector(".skip")].filter(Boolean);
+    behind.forEach((el) => el.setAttribute("inert", ""));
+    const onKey = (e) => { if (e.key === "Escape") { setOpen(false); toggleRef.current?.focus(); } };
     const onResize = () => { if (window.innerWidth > 860) setOpen(false); };
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
@@ -51,6 +62,7 @@ export default function Nav() {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onResize);
       document.documentElement.classList.remove("menu-open");
+      behind.forEach((el) => el.removeAttribute("inert"));
     };
   }, [open]);
 
@@ -79,6 +91,7 @@ export default function Nav() {
         </div>
 
         <button
+          ref={toggleRef}
           type="button"
           className="nav__toggle"
           aria-label={open ? "Close menu" : "Open menu"}

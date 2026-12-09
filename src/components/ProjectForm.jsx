@@ -44,7 +44,9 @@ export default function ProjectForm() {
   const [form, setForm] = useState(EMPTY);
   const [shown, setShown] = useState({});        // steps whose errors are visible
   const [serverErrors, setServerErrors] = useState({});
-  const [status, setStatus] = useState("idle");   // idle | sending | failed
+  const [status, setStatus] = useState("idle");   // idle | sending | failed | rejected
+  const [announce, setAnnounce] = useState("");
+  const moved = useRef(false);                     // step changed by the person, not by restore
   const [shake, setShake] = useState(0);
   const bodyRef = useRef(null);
   const restored = useRef(false);
@@ -68,6 +70,18 @@ export default function ProjectForm() {
     } catch {}
   }, [form, step]);
 
+  // After a step change, move focus into the new step (first field, or its question)
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    const body = bodyRef.current;
+    // Touch devices: don't pop the keyboard, just bring the step into focus
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    const field = coarse ? null : body?.querySelector("input:not([tabindex='-1']), textarea");
+    const target = field || body?.querySelector("[data-step-focus]") || body;
+    target?.focus({ preventScroll: true });
+  }, [step]);
+
   const { errors: liveErrors } = validateIntake(form);
   const errors = { ...liveErrors, ...serverErrors };
   const stepHasErrors = (i) => STEP_FIELDS[i]?.some((f) => liveErrors[f]);
@@ -79,6 +93,7 @@ export default function ProjectForm() {
   function set(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
     if (serverErrors[field]) setServerErrors(({ [field]: _, ...rest }) => rest);
+    if (status === "rejected") setStatus("idle");
   }
 
   function toggleNeed(id) {
@@ -100,6 +115,8 @@ export default function ProjectForm() {
   }
 
   function goTo(i) {
+    moved.current = true;
+    setAnnounce(i === 4 ? "Sent. Thanks, we'll be in touch within one to two business days." : `Step ${i + 1} of 4: ${STEPS[i]}`);
     setStep(i);
     // Keep the top of the form in view on small screens
     const top = bodyRef.current?.closest(".pform")?.getBoundingClientRect().top;
@@ -128,12 +145,14 @@ export default function ProjectForm() {
         body: JSON.stringify(form),
       });
       const body = await res.json().catch(() => ({}));
-      if (res.status === 422 && body.errors) {
-        setServerErrors(body.errors);
-        const first = STEP_FIELDS.findIndex((fs) => fs.some((f) => body.errors[f]));
+      if (res.status === 422) {
+        const errs = body.errors || {};
+        const first = STEP_FIELDS.findIndex((fs) => fs.some((f) => errs[f]));
+        if (first < 0) { setStatus("rejected"); return; }   // refused upstream, no field to point at
+        setServerErrors(errs);
         setShown((s) => ({ ...s, [first]: true }));
         setStatus("idle");
-        goTo(first < 0 ? 3 : first);
+        goTo(first);
         return;
       }
       if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
@@ -169,10 +188,11 @@ export default function ProjectForm() {
         </ol>
       </div>
 
-      <div ref={bodyRef} key={step} className="form-step pform__body" aria-live="polite">
+      <p className="sr-only" aria-live="polite" aria-atomic="true">{announce}</p>
+      <div ref={bodyRef} key={step} className="form-step pform__body" tabIndex={-1}>
         {step === 0 && (
           <fieldset className="pf-set">
-            <legend className="pf-q">What do you need? <span className="pf-q__hint">Pick any that apply</span></legend>
+            <legend className="pf-q" tabIndex={-1} data-step-focus>What do you need? <span className="pf-q__hint">Pick any that apply</span></legend>
             <div className="pf-kinds" data-field="needs" tabIndex={-1}>
               {NEEDS.map((k) => {
                 const on = form.needs.includes(k.id);
@@ -195,7 +215,7 @@ export default function ProjectForm() {
           <div className="pf-stack">
             <Field label="What are you trying to solve?" error={errFor("problem")} shake={shake}
               hint="The problem matters more than the solution you have in mind.">
-              <textarea data-field="problem" value={form.problem} rows={5} autoFocus
+              <textarea data-field="problem" value={form.problem} rows={5}
                 maxLength={LIMITS.problem}
                 onChange={(e) => set("problem", e.target.value)}
                 placeholder="e.g. We track clients in three spreadsheets and invoices go out late."
@@ -215,7 +235,7 @@ export default function ProjectForm() {
 
         {step === 2 && (
           <fieldset className="pf-set">
-            <legend className="pf-q">Rough budget (USD)</legend>
+            <legend className="pf-q" tabIndex={-1} data-step-focus>Rough budget (USD)</legend>
             <div className="pf-chips" data-field="budget" tabIndex={-1}>
               {BUDGETS.map((b) => (
                 <Chip key={b.value} active={form.budget === b.value}
@@ -233,7 +253,7 @@ export default function ProjectForm() {
         {step === 3 && (
           <div className="pf-grid">
             <Field label="Name" error={errFor("name")} shake={shake}>
-              <input data-field="name" value={form.name} autoComplete="name" autoFocus
+              <input data-field="name" value={form.name} autoComplete="name"
                 maxLength={LIMITS.short} placeholder="Your name"
                 onChange={(e) => set("name", e.target.value)} aria-invalid={!!errFor("name")} />
             </Field>
@@ -259,7 +279,7 @@ export default function ProjectForm() {
             </Field>
             {/* Honeypot: hidden from people and assistive tech */}
             <div className="pf-hp" aria-hidden="true">
-              <label>Website<input tabIndex={-1} autoComplete="off" value={form.website}
+              <label>Leave this field empty<input tabIndex={-1} autoComplete="off" value={form.website}
                 onChange={(e) => set("website", e.target.value)} /></label>
             </div>
           </div>
@@ -267,6 +287,15 @@ export default function ProjectForm() {
 
         {step === 4 && <Sent form={form} onReset={reset} />}
       </div>
+
+      {status === "rejected" && step === 3 && (
+        <div className="pf-alert" role="alert">
+          <p>Some of those details weren't accepted. Please check them, or send the same details by email.</p>
+          <div className="pf-alert__actions">
+            <a className="link" href={buildMailto(form)}>Send by email instead</a>
+          </div>
+        </div>
+      )}
 
       {status === "failed" && step === 3 && (
         <div className="pf-alert" role="alert">
@@ -329,7 +358,7 @@ function Sent({ form, onReset }) {
   return (
     <div className="pf-sent">
       <p className="pf-sent__badge"><span className="pf-sent__dot" />Received</p>
-      <h3 className="pf-sent__title">Thanks{first ? `, ${first}` : ""}. We'll be in touch within one to two business days.</h3>
+      <h3 className="pf-sent__title" tabIndex={-1} data-step-focus>Thanks{first ? `, ${first}` : ""}. We'll be in touch within one to two business days.</h3>
       <p className="pf-sent__p">
         A person reads every one of these. If it's urgent, email{" "}
         <a href={`mailto:${SITE.email}`} className="link">{SITE.email}</a>.

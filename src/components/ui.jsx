@@ -224,6 +224,9 @@ export function useChapterSnap() {
     window.addEventListener("keydown", onKey);
     window.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    window.addEventListener("dragend", onPointerUp);
+    window.addEventListener("blur", onPointerUp);
     return () => {
       stopGlide();
       clearTimeout(idle);
@@ -237,6 +240,9 @@ export function useChapterSnap() {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+      window.removeEventListener("dragend", onPointerUp);
+      window.removeEventListener("blur", onPointerUp);
       root.classList.remove("snap");
     };
   }, []);

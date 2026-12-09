@@ -42,6 +42,15 @@ function scrollToHash(hash, smooth) {
   return true;
 }
 
+// Move keyboard focus to an in-page target (skip link, anchor links)
+function focusTarget(hash) {
+  let el;
+  try { el = document.getElementById(decodeURIComponent(hash.slice(1))); } catch { return; }
+  if (!el) return;
+  if (!el.hasAttribute("tabindex") && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.setAttribute("tabindex", "-1");
+  el.focus({ preventScroll: true });
+}
+
 export function Router({ initialPath, isKnown, onNavigated, children }) {
   const [loc, setLoc] = useState(() => ({ path: normalizePath(initialPath), hash: "", n: 0 }));
   const locRef = useRef(loc);
@@ -57,8 +66,9 @@ export function Router({ initialPath, isKnown, onNavigated, children }) {
     // Same page: just move to the anchor (or the top) smoothly.
     if (!pop && path === cur.path) {
       if (hash) {
-        history.pushState({ scrollY: window.scrollY }, "", path + hash);
+        history.pushState({ scrollY: window.scrollY }, "", path + url.search + hash);
         scrollToHash(hash, true);
+        focusTarget(hash);
       } else {
         window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
       }
@@ -68,7 +78,7 @@ export function Router({ initialPath, isKnown, onNavigated, children }) {
     if (!pop) {
       // Remember where we were on the page we're leaving
       history.replaceState({ ...(history.state || {}), scrollY: window.scrollY }, "");
-      history.pushState({ scrollY: 0 }, "", path + hash + url.search);
+      history.pushState({ scrollY: 0 }, "", path + url.search + hash);
     }
 
     const commit = () => {
@@ -97,7 +107,14 @@ export function Router({ initialPath, isKnown, onNavigated, children }) {
   // Intercept same-origin link clicks and back/forward
   useEffect(() => {
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-    history.replaceState({ ...(history.state || {}), scrollY: window.scrollY }, "");
+    // On reload or back/forward into a full page load, put the reader back where they were
+    const navType = performance.getEntriesByType?.("navigation")[0]?.type;
+    const saved = history.state && history.state.scrollY;
+    if ((navType === "reload" || navType === "back_forward") && saved > 0 && !window.location.hash) {
+      requestAnimationFrame(() => window.scrollTo({ top: saved, behavior: "instant" }));
+    } else {
+      history.replaceState({ ...(history.state || {}), scrollY: window.scrollY }, "");
+    }
 
     // Land on #hash on first load (pre-rendered pages don't scroll themselves
     // once scroll restoration is manual)
@@ -114,6 +131,12 @@ export function Router({ initialPath, isKnown, onNavigated, children }) {
       go(url.href);
     }
     function onPop(e) {
+      // Fragment-only change on the same page (address bar #id, or back between anchors)
+      if (normalizePath(window.location.pathname) === locRef.current.path) {
+        if (window.location.hash && !(e.state && e.state.scrollY != null)) scrollToHash(window.location.hash, false);
+        else window.scrollTo({ top: (e.state && e.state.scrollY) || 0, behavior: "instant" });
+        return;
+      }
       go(window.location.href, { pop: true, scrollY: e.state && e.state.scrollY });
     }
     let saveTimer = null;

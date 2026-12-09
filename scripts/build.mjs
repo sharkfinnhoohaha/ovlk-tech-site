@@ -74,7 +74,7 @@ async function build() {
       .replace("%PRELOAD%", fonts.map((f) => `<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`).join("\n"))
       .replace("%CSS%", `<link rel="stylesheet" href="${css}">`)
       .replace("%JS%", `<script type="module" src="${js}"></script>`)
-      .replace("%APP%", server.render(page.path));
+      .replace("%APP%", () => server.render(page.path));
     const file = page.path === "/" ? "index.html" : page.path.slice(1) + ".html";
     await mkdir(dirname(join(out, file)), { recursive: true });
     await writeFile(join(out, file), html);

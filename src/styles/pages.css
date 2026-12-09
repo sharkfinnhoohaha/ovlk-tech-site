@@ -169,7 +169,7 @@
 
 /* ---------- Process ---------- */
 .process { margin-top: 64px; display: grid; grid-template-columns: 1fr 1.15fr; gap: 80px; align-items: start; }
-.process__list { position: relative; }
+.process__list { position: relative; overflow-x: hidden; overflow-x: clip; }
 .process__list::before { content: ""; position: absolute; left: 28px; top: 0; height: 256px; width: 1px; background: rgba(255, 255, 255, 0.08); }
 .process__rail {
   position: absolute; left: 27px; top: 19px; width: 3px; height: 26px;
@@ -186,7 +186,7 @@
 .process__step.is-active { transform: translateX(6px); }
 .process__step:active { transform: translateX(10px) scale(0.99); transition-duration: 100ms; }
 .process__n { font: 500 11px/1 var(--mono); letter-spacing: 0.18em; color: var(--text-deep); transition: color 300ms ease; }
-.process__t { font-size: 19px; letter-spacing: -0.022em; color: var(--text-mute); transition: color 300ms ease, transform 520ms var(--spring); transform-origin: left center; }
+.process__t { justify-self: start; font-size: 19px; letter-spacing: -0.022em; color: var(--text-mute); transition: color 300ms ease, transform 520ms var(--spring); transform-origin: left center; }
 .process__step.is-past .process__n { color: var(--text-mute); }
 .process__step.is-past .process__t { color: var(--text-soft); }
 .process__step.is-active .process__n { color: var(--accent); }
@@ -252,6 +252,7 @@
 .pform__bars li.is-on::after { transform: scaleX(1); }
 .pform__count { font: 500 11px/1 var(--mono); letter-spacing: 0.18em; color: var(--text-deep); white-space: nowrap; }
 .pform__body { padding: 44px 28px 32px; min-height: 440px; }
+.pform__body, [data-step-focus] { outline: none; }
 .form-step { animation: step-in 560ms var(--ease-out) both; }
 @keyframes step-in { from { opacity: 0; transform: translate3d(18px, 0, 0); } to { opacity: 1; transform: none; } }
 

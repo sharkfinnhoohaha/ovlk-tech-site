@@ -19,17 +19,20 @@ const json = (status, body) =>
 
 export async function POST(request) {
   // Same-origin only: the form lives on this site.
+  // Browsers always send Origin on a POST fetch; scripts that omit it are refused.
   const origin = request.headers.get("origin");
-  if (origin) {
-    let host;
-    try { host = new URL(origin).host; } catch { return json(403, { error: "Forbidden" }); }
-    if (host !== request.headers.get("host")) return json(403, { error: "Forbidden" });
+  let host;
+  try { host = new URL(origin).host; } catch { return json(403, { error: "Forbidden" }); }
+  if (host !== request.headers.get("host")) return json(403, { error: "Forbidden" });
+  if (!(request.headers.get("content-type") || "").includes("application/json")) {
+    return json(415, { error: "Unsupported content type" });
   }
 
   const text = await request.text();
   if (text.length > MAX_BYTES) return json(413, { error: "That's a bit too long. Please trim it down." });
   let raw;
   try { raw = JSON.parse(text); } catch { return json(400, { error: "Bad request" }); }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return json(400, { error: "Bad request" });
 
   // Honeypot: real people never see this field. Pretend it worked.
   if (raw && typeof raw.website === "string" && raw.website.trim()) return json(200, { ok: true });
@@ -48,10 +51,15 @@ export async function POST(request) {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(payload),
+      redirect: "error",
       signal: AbortSignal.timeout(12000),
     });
     if (!res.ok) {
       console.error("[intake] upstream", res.status, (await res.text()).slice(0, 500));
+      // A 4xx means the details were refused, not an outage: say so, and don't invite a retry.
+      if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+        return json(422, { error: "Some details weren't accepted. Please check them, or email us instead.", errors: {} });
+      }
       return json(502, { error: "Our intake system didn't accept that just now." });
     }
     return json(200, { ok: true });

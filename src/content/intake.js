@@ -23,7 +23,7 @@ export const BUDGETS = [
 
 export const LIMITS = { short: 120, phone: 40, problem: 4000 };
 
-export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_RE = /^(?!\.)(?!.*\.\.)[^\s@]+(?<!\.)@(?!-)(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/;
 
 /* Overlook Works project types: branding, web_development, branding_and_web,
    audio_production, strategy_consulting, other. */
@@ -36,13 +36,16 @@ export function projectTypeFor(needs) {
 /* Validate a raw submission. Returns { ok, errors, data } where data is
    trimmed and clipped. Used on both sides so the messages match. */
 export function validateIntake(raw = {}) {
-  const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  // Single-line fields: strip control characters (incl. CR/LF). Multi-line keeps newlines.
+  const str = (v, max) => (typeof v === "string" ? v.replace(/[\u0000-\u001F\u007F]/g, " ").trim().slice(0, max) : "");
+  const text = (v, max) => (typeof v === "string" ? v.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "").trim().slice(0, max) : "");
+  const tooLong = typeof raw.email === "string" && raw.email.trim().length > LIMITS.short;
   const needs = Array.isArray(raw.needs)
     ? [...new Set(raw.needs.filter((n) => NEEDS.some((x) => x.id === n)))]
     : [];
   const data = {
     needs,
-    problem:  str(raw.problem, LIMITS.problem),
+    problem:  text(raw.problem, LIMITS.problem),
     timeline: TIMELINES.includes(raw.timeline) ? raw.timeline : "",
     budget:   BUDGETS.some((b) => b.value === raw.budget) ? raw.budget : "",
     name:     str(raw.name, LIMITS.short),
@@ -57,7 +60,7 @@ export function validateIntake(raw = {}) {
   if (!data.budget) errors.budget = "Pick a range, or “Not sure”.";
   if (!data.name) errors.name = "We'll need your name.";
   if (!data.company) errors.company = "A business or organization name. Your own name is fine too.";
-  if (!EMAIL_RE.test(data.email)) errors.email = data.email ? "That email doesn't look right." : "We'll need an email to reply to.";
+  if (tooLong || !EMAIL_RE.test(data.email)) errors.email = data.email ? "That email doesn't look right." : "We'll need an email to reply to.";
   return { ok: Object.keys(errors).length === 0, errors, data };
 }
 
