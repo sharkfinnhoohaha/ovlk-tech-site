@@ -719,28 +719,45 @@ function VisualHandoff({ accent }) {
 }
 
 /* ---------- Selected work ---------- */
+const CASES = [
+  { client: "Pier and Point", year: 2026, status: "Live",
+    title: "An independent newsroom for Ventura County",
+    summary: "Our own publication, built and run in-house. Civic, coastal and public-safety beats from Ojai to Thousand Oaks, the Harbor Watch investigative series, a 7 a.m. Morning Brief newsletter, and Pier+ reader memberships at $3 a month.",
+    tags: ["Editorial", "Newsletter", "Memberships", "Next.js"],
+    url: "https://pierandpoint.com", linkLabel: "pierandpoint.com",
+    graphic: "editorial", tone: "rgba(109,176,154,0.10)", color: "#6db09a",
+  },
+  { client: "Ventura Forward", year: 2026, status: "Active",
+    title: "An operations system for a Ventura agency",
+    summary: "One dashboard in place of sticky notes and three Notion tabs. Stripe invoices go out on the 1st, a shared inbox flags any client who's gone quiet for 14 days, monthly reports build and send themselves, and eleven guardrails mean anyone on the team can use it without breaking it.",
+    tags: ["Web app", "Stripe billing", "Postgres", "Automation"],
+    graphic: "dashboard", tone: "rgba(107,138,174,0.10)", color: "#6b8aae",
+  },
+  { client: "Sømliøya", year: 2026, status: "Shipped",
+    title: "A bilingual site for a private island in Norway",
+    summary: "A retreat in the Trondheim fjord, with no roads and no cars. The site runs in English and Norwegian, has a real-time 3D model of the island built from satellite data, and gives the owners a CMS they can update themselves.",
+    tags: ["Website", "EN / NO", "3D map", "Headless CMS"],
+    url: "https://somlioya-nextjs.vercel.app", linkLabel: "View site",
+    graphic: "contours", tone: "rgba(142,126,170,0.10)", color: "#8e7eaa",
+  },
+  { client: "S/V Sealth", year: 2026, status: "Shipped",
+    title: "A voyage log for a hand-built Rustler 42",
+    summary: "A home for a blue-water sailboat built in Falmouth, Cornwall: dispatches from the log, a photo gallery, the boat's specifications, and links out to the film and press it's been featured in.",
+    tags: ["Website", "Editorial", "Gallery"],
+    url: "https://rustler-yachts-redesign.vercel.app", linkLabel: "View site",
+    graphic: "sail", tone: "rgba(176,116,122,0.10)", color: "#b0747a",
+  },
+];
+
+/* Smaller index of other work, below the featured rows */
+const ALSO = [
+  { client: "Grannen Lodge", what: "Website for a Nordic retreat lodge, editable by the owners", status: "Shipped",
+    url: "https://grannen-lodge.vercel.app" },
+  { client: "Johnson Aviation", what: "Airport-planning consultancy site with an interactive 3D case study", status: "In progress" },
+];
+
 function FeaturedWork({ density, accent }) {
   const py = pad(density, PY_CALM, PY_COMPACT);
-  const cases = [
-    { client: "North Coast Hospitality", year: 2026, status: "Active",
-      title: "Operations dashboard for a hospitality group",
-      summary: "Internal Next.js tooling replacing a spreadsheet sprawl across three properties — reservations, staffing, and nightly operations in one view.",
-      tags: ["Web app", "Internal tool", "Supabase"],
-      tone: "rgba(107,138,174,0.10)", color: "#6b8aae",
-    },
-    { client: "Bluffside Press", year: 2026, status: "Active",
-      title: "Editorial platform for a coastal magazine",
-      summary: "A Sanity-led editorial stack with a tight visual-editing surface for a six-person desk. Drafts to publish in one keystroke.",
-      tags: ["Website", "Headless CMS", "Editorial"],
-      tone: "rgba(109,176,154,0.10)", color: "#6db09a",
-    },
-    { client: "Pier and Point", year: 2025, status: "Shipped",
-      title: "Booking & inventory for a beachside outfitter",
-      summary: "A weekend booking flow plus inventory pipeline that syncs across Square, the website, and the staff iPad. No more double-bookings.",
-      tags: ["E-commerce", "Automation", "Booking"],
-      tone: "rgba(176,116,122,0.10)", color: "#b0747a",
-    },
-  ];
 
   return (
     <section id="work" className="ovlk-section" data-screen-label="Selected work" style={{ padding: `${py}px 0` }}>
@@ -748,100 +765,161 @@ function FeaturedWork({ density, accent }) {
         <SectionHeader
           idx="04" label="Selected work" accent={accent}
           title="A short list, on purpose."
-          deck="OVLK Tech is new in 2026. These are the engagements currently running — recent and active rather than a long retrospective."
+          deck="Recent and still running: a newsroom, an operations system, and sites for places people care about. Real software in real use, and most of it you can open today."
         />
 
         <div className="reveal" style={{ marginTop: 64 }}>
-          {cases.map((c, i) => (
-            <a key={c.title} href="#" onClick={(e) => e.preventDefault()}
-               style={{ textDecoration: "none", color: "inherit", display: "block" }}>
-              <div className="ovlk-case-row" style={{
-                display: "grid",
-                gridTemplateColumns: "1.2fr 1fr",
-                gap: 56, alignItems: "center",
-                padding: "56px 0",
-                borderTop: i === 0 ? RULE : "none",
-                borderBottom: RULE,
-                transition: "padding 280ms var(--ease-out-quart)",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.querySelector(".case-arrow").style.transform = "translate(8px, -2px)";
-                e.currentTarget.querySelector(".case-img").style.transform = "scale(1.015)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.querySelector(".case-arrow").style.transform = "none";
-                e.currentTarget.querySelector(".case-img").style.transform = "none";
-              }}
-              >
-                <div>
-                  <div style={{ ...META_SM, color: TEXT_DEEP, display: "flex", gap: 14, alignItems: "center" }}>
-                    <span>{c.client}</span>
-                    <span>·</span>
-                    <span>{c.year}</span>
-                    <span>·</span>
-                    <span style={{ color: c.status === "Active" ? accent : TEXT_DEEP,
-                      display: "inline-flex", alignItems: "center", gap: 6 }}>
-                      <span style={{ width: 5, height: 5, borderRadius: "50%",
-                        background: c.status === "Active" ? accent : TEXT_DEEP }} />
-                      {c.status}
-                    </span>
+          {CASES.map((c, i) => {
+            const isLive = c.status === "Live" || c.status === "Active";
+            const Wrap = c.url ? "a" : "div";
+            const wrapProps = c.url
+              ? { href: c.url, target: "_blank", rel: "noopener noreferrer",
+                  "aria-label": `${c.client}: ${c.title} (opens in a new tab)` }
+              : {};
+            return (
+              <Wrap key={c.title} {...wrapProps}
+                 style={{ textDecoration: "none", color: "inherit", display: "block" }}>
+                <div className="ovlk-case-row" style={{
+                  display: "grid",
+                  gridTemplateColumns: "1.2fr 1fr",
+                  gap: 56, alignItems: "center",
+                  padding: "56px 0",
+                  borderTop: i === 0 ? RULE : "none",
+                  borderBottom: RULE,
+                  transition: "padding 280ms var(--ease-out-quart)",
+                }}
+                onMouseEnter={(e) => {
+                  const a = e.currentTarget.querySelector(".case-arrow");
+                  if (a) a.style.transform = "translate(8px, -2px)";
+                  e.currentTarget.querySelector(".case-img").style.transform = "scale(1.015)";
+                }}
+                onMouseLeave={(e) => {
+                  const a = e.currentTarget.querySelector(".case-arrow");
+                  if (a) a.style.transform = "none";
+                  e.currentTarget.querySelector(".case-img").style.transform = "none";
+                }}
+                >
+                  <div>
+                    <div style={{ ...META_SM, color: TEXT_DEEP, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+                      <span>{c.client}</span>
+                      <span>·</span>
+                      <span>{c.year}</span>
+                      <span>·</span>
+                      <span style={{ color: isLive ? accent : TEXT_DEEP,
+                        display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <span style={{ width: 5, height: 5, borderRadius: "50%",
+                          background: isLive ? accent : TEXT_DEEP }} />
+                        {c.status}
+                      </span>
+                    </div>
+                    <h3 style={{
+                      marginTop: 18,
+                      fontFamily: "'Geist', sans-serif", fontWeight: 500,
+                      fontSize: "clamp(1.6rem, 2.4vw, 2.2rem)",
+                      lineHeight: 1.15, letterSpacing: "-0.025em",
+                      color: TEXT, margin: "18px 0 0",
+                      display: "flex", alignItems: "baseline", gap: 16,
+                    }}>
+                      <span>{c.title}</span>
+                      {c.url && (
+                        <span className="case-arrow" aria-hidden="true" style={{
+                          fontFamily: "'Geist Mono', monospace", fontSize: 18, color: TEXT_DEEP,
+                          transition: "transform 280ms var(--ease-out-quart)",
+                        }}>↗</span>
+                      )}
+                    </h3>
+                    <p style={{
+                      marginTop: 16, maxWidth: "34rem",
+                      fontFamily: "'Geist', sans-serif",
+                      fontSize: 15.5, lineHeight: 1.6, color: TEXT_SOFT,
+                    }}>{c.summary}</p>
+                    <div style={{ marginTop: 24, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                      {c.tags.map((t) => (
+                        <span key={t} style={{
+                          ...META_SM, color: TEXT_MUTE,
+                          padding: "6px 10px",
+                          border: "1px solid rgba(255,255,255,0.10)",
+                        }}>{t}</span>
+                      ))}
+                      {c.url ? (
+                        <span style={{ ...META_SM, color: TEXT_SOFT, marginLeft: 8 }}>
+                          {c.linkLabel} ↗
+                        </span>
+                      ) : (
+                        <span style={{ ...META_SM, color: TEXT_DEEP, marginLeft: 8 }}>
+                          Private client system
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <h3 style={{
-                    marginTop: 18,
-                    fontFamily: "'Geist', sans-serif", fontWeight: 500,
-                    fontSize: "clamp(1.6rem, 2.4vw, 2.2rem)",
-                    lineHeight: 1.15, letterSpacing: "-0.025em",
-                    color: TEXT, margin: "18px 0 0",
-                    display: "flex", alignItems: "baseline", gap: 16,
+                  <div className="case-img" aria-hidden="true" style={{
+                    aspectRatio: "4 / 3",
+                    border: RULE,
+                    background: c.tone,
+                    position: "relative", overflow: "hidden",
+                    transition: "transform 480ms var(--ease-out-quart)",
                   }}>
-                    <span>{c.title}</span>
-                    <span className="case-arrow" style={{
-                      fontFamily: "'Geist Mono', monospace", fontSize: 18, color: TEXT_DEEP,
-                      transition: "transform 280ms var(--ease-out-quart)",
-                    }}>↗</span>
-                  </h3>
-                  <p style={{
-                    marginTop: 16, maxWidth: "34rem",
-                    fontFamily: "'Geist', sans-serif",
-                    fontSize: 15.5, lineHeight: 1.6, color: TEXT_SOFT,
-                  }}>{c.summary}</p>
-                  <div style={{ marginTop: 24, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    {c.tags.map((t) => (
-                      <span key={t} style={{
-                        ...META_SM, color: TEXT_MUTE,
-                        padding: "6px 10px",
-                        border: "1px solid rgba(255,255,255,0.10)",
-                      }}>{t}</span>
-                    ))}
+                    <CaseGraphic color={c.color} variant={c.graphic} />
                   </div>
                 </div>
-                <div className="case-img" style={{
-                  aspectRatio: "4 / 3",
-                  border: RULE,
-                  background: c.tone,
-                  position: "relative", overflow: "hidden",
-                  transition: "transform 480ms var(--ease-out-quart)",
-                }}>
-                  <CaseGraphic color={c.color} variant={i} />
-                </div>
-              </div>
-            </a>
-          ))}
+              </Wrap>
+            );
+          })}
+        </div>
+
+        {/* Also shipped — compact index */}
+        <div className="reveal" style={{ marginTop: 56 }}>
+          <p style={{ ...META, color: TEXT_MUTE, margin: "0 0 8px" }}>Also</p>
+          <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            {ALSO.map((w) => {
+              const inner = (
+                <>
+                  <span style={{
+                    fontFamily: "'Geist', sans-serif", fontWeight: 500, fontSize: 17,
+                    letterSpacing: "-0.015em", color: TEXT,
+                  }}>{w.client}</span>
+                  <span className="ovlk-also-what" style={{
+                    fontFamily: "'Geist', sans-serif", fontSize: 14.5, lineHeight: 1.5,
+                    color: TEXT_MUTE,
+                  }}>{w.what}</span>
+                  <span style={{ ...META_SM, color: TEXT_DEEP, whiteSpace: "nowrap" }}>
+                    {w.status}{w.url ? " ↗" : ""}
+                  </span>
+                </>
+              );
+              const rowStyle = {
+                display: "grid", gridTemplateColumns: "220px 1fr auto",
+                gap: 24, alignItems: "baseline",
+                padding: "20px 0", borderBottom: RULE,
+                textDecoration: "none", color: "inherit",
+              };
+              return (
+                <li key={w.client}>
+                  {w.url ? (
+                    <a className="ovlk-also-row" href={w.url} target="_blank" rel="noopener noreferrer"
+                       aria-label={`${w.client} (opens in a new tab)`} style={rowStyle}>{inner}</a>
+                  ) : (
+                    <div className="ovlk-also-row" style={rowStyle}>{inner}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </div>
     </section>
   );
 }
 
-/* Decorative placeholder graphic per case study */
+/* Decorative graphic per case study, keyed by the kind of work */
 function CaseGraphic({ color, variant }) {
-  if (variant === 0) {
-    // dashboard wireframe
+  const svgStyle = {
+    position: "absolute", inset: 0, width: "100%", height: "100%",
+    opacity: 0.55,
+  };
+  if (variant === "dashboard") {
     return (
-      <svg viewBox="0 0 400 300" preserveAspectRatio="none" style={{
-        position: "absolute", inset: 0, width: "100%", height: "100%",
-        opacity: 0.55,
-      }}>
+      <svg viewBox="0 0 400 300" preserveAspectRatio="none" style={svgStyle}>
         <g stroke={color} strokeWidth="1" fill="none" opacity="0.7">
           <rect x="20" y="20" width="100" height="60" />
           <rect x="130" y="20" width="100" height="60" />
@@ -856,13 +934,9 @@ function CaseGraphic({ color, variant }) {
       </svg>
     );
   }
-  if (variant === 1) {
-    // editorial column
+  if (variant === "editorial") {
     return (
-      <svg viewBox="0 0 400 300" preserveAspectRatio="none" style={{
-        position: "absolute", inset: 0, width: "100%", height: "100%",
-        opacity: 0.55,
-      }}>
+      <svg viewBox="0 0 400 300" preserveAspectRatio="none" style={svgStyle}>
         <g stroke={color} strokeWidth="1" opacity="0.7" fill="none">
           <rect x="40" y="40" width="220" height="140" />
           <rect x="280" y="40" width="80" height="40" />
@@ -880,23 +954,39 @@ function CaseGraphic({ color, variant }) {
       </svg>
     );
   }
-  // booking calendar grid
+  if (variant === "contours") {
+    // island topography — nested contour rings
+    return (
+      <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" style={svgStyle}>
+        <g stroke={color} strokeWidth="1" fill="none" opacity="0.75">
+          {[0, 1, 2, 3, 4, 5].map((k) => (
+            <path key={k} transform={`translate(200 150) scale(${1 - k * 0.15}) translate(-200 -150)`}
+              d="M70,160 C80,90 160,60 230,75 C300,90 345,130 330,180 C315,230 240,245 170,235 C100,225 62,205 70,160 Z" />
+          ))}
+        </g>
+        <g fill={color} opacity="0.6">
+          <circle cx="205" cy="152" r="3" />
+        </g>
+        <g stroke={color} strokeWidth="1" opacity="0.35">
+          <line x1="0" y1="40" x2="400" y2="40" strokeDasharray="2 6" />
+          <line x1="0" y1="265" x2="400" y2="265" strokeDasharray="2 6" />
+        </g>
+      </svg>
+    );
+  }
+  // "sail" — mainsail + jib over a horizon line
   return (
-    <svg viewBox="0 0 400 300" preserveAspectRatio="none" style={{
-      position: "absolute", inset: 0, width: "100%", height: "100%",
-      opacity: 0.55,
-    }}>
-      <g stroke={color} strokeWidth="1" fill="none" opacity="0.7">
-        {Array.from({ length: 5 }).map((_, r) =>
-          Array.from({ length: 7 }).map((__, c) => (
-            <rect key={`${r}-${c}`} x={30 + c * 50} y={50 + r * 42} width="44" height="36" />
-          ))
-        )}
+    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" style={svgStyle}>
+      <g stroke={color} strokeWidth="1" fill="none" opacity="0.75">
+        <line x1="200" y1="40" x2="200" y2="220" />
+        <path d="M204,46 L204,212 L300,212 Z" />
+        <path d="M196,60 L196,206 L120,206 Z" />
+        <path d="M130,222 L290,222 L272,240 L150,240 Z" />
       </g>
-      <g fill={color} opacity="0.55">
-        <rect x="80" y="92" width="44" height="36" />
-        <rect x="180" y="134" width="94" height="36" />
-        <rect x="230" y="218" width="44" height="36" />
+      <g stroke={color} strokeWidth="1" opacity="0.45">
+        <line x1="20" y1="250" x2="380" y2="250" />
+        <line x1="60" y1="262" x2="340" y2="262" strokeDasharray="10 8" />
+        <line x1="100" y1="274" x2="300" y2="274" strokeDasharray="6 10" />
       </g>
     </svg>
   );
