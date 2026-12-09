@@ -641,11 +641,6 @@
     /* Featured work: image sits below the copy, not beside it */
     .ovlk-case-row { padding: 40px 0 !important; }
     .ovlk-case-row .case-img { aspect-ratio: 16 / 10; }
-    .ovlk-also-row {
-      grid-template-columns: 1fr auto !important;
-      row-gap: 6px !important;
-    }
-    .ovlk-also-row .ovlk-also-what { grid-column: 1 / -1; grid-row: 2; }
 
     /* Contact lede CTA reads better left-aligned once stacked */
     .ovlk-cta-row { justify-content: flex-start !important; }
@@ -739,10 +734,4 @@
     color: var(--ovlk-accent, #4a9d97);
     letter-spacing: 0.18em;
   }
-/* Selected work — "Also" index rows */
-.ovlk-also-row { transition: padding 280ms var(--ease-out-quart), background 200ms ease; }
-a.ovlk-also-row:hover { padding-left: 12px !important; }
-a.ovlk-also-row:focus-visible { outline: 1px solid rgba(255,255,255,0.6); outline-offset: 4px; }
-@media (prefers-reduced-motion: reduce) {
-  .ovlk-also-row { transition: none; }
-}
+

@@ -57,7 +57,7 @@ function Hero({ variant = "graph", accent }) {
         }}>
           <span>00</span>
           <span style={{ margin: "0 18px", color: "rgba(255,255,255,0.32)" }}>//</span>
-          <span>New studio · 2026</span>
+          <span>Overlook Strategy · Ventura, CA</span>
           <span style={{ margin: "0 18px", color: "rgba(255,255,255,0.32)" }}>//</span>
           <span style={{ color: accent }}>Taking on projects</span>
         </div>
@@ -85,9 +85,9 @@ function Hero({ variant = "graph", accent }) {
             letterSpacing: "-0.005em",
             color: "rgba(255,255,255,0.68)",
           }}>
-            OVLK Tech builds custom websites, dashboards, internal tools and the automation
-            that ties them together — for business owners who want software that fits their
-            operation, not the other way around.
+            Overlook Tech is the software division of Overlook Strategy. We build websites,
+            staff dashboards, client portals and the automation behind them, as part of a plan
+            for the problem you're actually trying to solve.
           </p>
         </div>
 
@@ -173,14 +173,8 @@ function TickerBackdrop({ accent }) {
   const rows = [
     ["34.2746° N", "Lat"],
     ["119.2290° W", "Lon"],
-    ["8m ASL", "Elev"],
     [time.toLocaleTimeString("en-US", { hour12: false, timeZone: "America/Los_Angeles" }), "PT"],
     ["v0.1", "Build"],
-    ["Sunset 7:42 PM", "Local"],
-    ["NW 9kt", "Wind"],
-    ["62°F", "Air"],
-    ["64°F", "Sea"],
-    ["8s", "Swell"],
   ];
   return (
     <div style={{
@@ -204,7 +198,7 @@ function TickerBackdrop({ accent }) {
             <span style={{ ...monoStyle }}>{l}</span>
             <span style={{
               fontFamily: "'Geist Mono', ui-monospace, monospace",
-              fontSize: 14, color: i === 3 ? accent : "rgba(255,255,255,0.85)",
+              fontSize: 14, color: i === 2 ? accent : "rgba(255,255,255,0.85)",
               fontVariantNumeric: "tabular-nums",
             }}>{v}</span>
           </div>

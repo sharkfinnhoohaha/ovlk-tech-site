@@ -66,8 +66,8 @@ function IntroBlock({ density, accent }) {
       <div className="ovlk-pad" style={{ maxWidth: "82rem", margin: "0 auto", padding: "0 36px" }}>
         <SectionHeader
           idx="01" label="Approach" accent={accent}
-          title="A studio of one, shaped to your project."
-          deck="OVLK Tech is new — by design. Every engagement starts with a conversation, not a package. We listen for the actual problem, then build the smallest durable thing that solves it."
+          title="Strategy first. Then software."
+          deck="Overlook Tech is the software and web division of Overlook Strategy, a strategic planning practice in Ventura, California. We start with the problem in your business, plan the fix, and build software only where it's part of that plan."
         />
 
         <div className="reveal ovlk-cols-2" style={{
@@ -80,9 +80,10 @@ function IntroBlock({ density, accent }) {
               fontSize: 16.5, lineHeight: 1.6, letterSpacing: "-0.005em",
               color: TEXT_SOFT, margin: 0,
             }}>
-              No tiers. No packages. No "starter / pro / enterprise". The shape of the work
-              comes from your business — its scale, its operations, the people who'll use
-              what we build.
+              When Ventura Forward needed a better way to keep track of its clients, and
+              those clients wanted more visibility into what they were paying for, the
+              answer started as a strategy. Building a dashboard and client portal was
+              one part of it.
             </p>
           </div>
           <div>
@@ -91,8 +92,9 @@ function IntroBlock({ density, accent }) {
               fontSize: 16.5, lineHeight: 1.6, letterSpacing: "-0.005em",
               color: TEXT_SOFT, margin: 0,
             }}>
-              Pragmatic stack — TypeScript, Next.js, modern infrastructure. Built so your
-              team can run it without us. We bill by the week, and we hand off cleanly.
+              The build itself uses proven tools: Next.js, Postgres, Stripe and Vercel.
+              It's made so people who aren't technical can use it every day without
+              worrying about breaking something.
             </p>
           </div>
         </div>
@@ -104,9 +106,9 @@ function IntroBlock({ density, accent }) {
           borderTop: RULE,
         }}>
           {[
-            ["01", "Built around you", "A small studio means we shape scope, cadence and pace to your team — not a fixed playbook."],
-            ["02", "Weekly billing", "Pause, scale up, scale down. No retainers, no contracts."],
-            ["03", "Clean handoff", "Documentation, ownership, and the keys. Your code, your call."],
+            ["01", "Strategy first", "We work out what the business actually needs before deciding whether software is the answer."],
+            ["02", "Safe for your team", "Demo modes, undo for deletes, audit logs: guardrails so staff can use it with confidence."],
+            ["03", "Yours to own", "What we build for you belongs to you, with support available after launch if you want it."],
           ].map(([n, h, p], i) => (
             <div key={n} className="ovlk-stat-cell" style={{
               padding: i === 0 ? "48px 40px 40px 0" : "48px 40px 40px 40px",
@@ -135,21 +137,21 @@ function IntroBlock({ density, accent }) {
 /* ---------- What we build (with three styles) ---------- */
 const SERVICES = [
   { idx: "01", title: "Websites & marketing sites",
-    summary: "Fast, hand-built marketing sites and editorial platforms. Real CMS, real SEO, real load times. The site you can actually update.",
+    summary: "Custom-built sites for businesses and publications: fast, easy to find in search, and set up so you can update them yourself.",
     color: "#6db09a", tag: "Websites",
-    examples: ["Marketing & brand sites", "E-commerce", "Editorial / blog", "Booking & scheduling"] },
+    examples: ["Business sites", "Editorial & news", "Newsletters", "Memberships"] },
   { idx: "02", title: "Web applications & dashboards",
-    summary: "Internal tools and customer-facing apps that replace spreadsheets and shared docs. Built around how your team actually works.",
+    summary: "Staff dashboards and client portals that replace spreadsheets, sticky notes and scattered docs, built around how your team already works.",
     color: "#6b8aae", tag: "Applications",
-    examples: ["Admin dashboards", "Customer portals", "Reporting & analytics", "Inventory & ops"] },
+    examples: ["Staff dashboards", "Client portals", "Reports", "Billing & invoicing"] },
   { idx: "03", title: "Automation & pipelines",
-    summary: "Data pipelines, integrations, scheduled jobs. The plumbing that ties your tools together so nothing falls through the cracks.",
+    summary: "The repetitive work, done on schedule: invoices, reports, reminders and AI-assisted workflows, with a person signing off wherever it matters.",
     color: "#b0747a", tag: "Automation",
-    examples: ["API integrations", "ETL & data sync", "Scheduled jobs", "Webhooks & alerts"] },
+    examples: ["Automatic invoicing", "Scheduled reports", "Email notifications", "AI-assisted pipelines"] },
   { idx: "04", title: "Infrastructure & hosting",
-    summary: "Hosting, deploys, monitoring, backups. Quiet infrastructure that doesn't fight you and doesn't wake anyone up.",
+    summary: "Hosting, domains, databases and payments, set up properly so the rest of it stays out of your way.",
     color: "#8e7eaa", tag: "Infrastructure",
-    examples: ["Vercel & Cloudflare", "Supabase & databases", "CI/CD", "Monitoring & backups"] },
+    examples: ["Vercel hosting", "Postgres databases", "Domains & email", "Stripe payments"] },
 ];
 
 function ServicesGrid({ style: variant = "list", density, accent }) {
@@ -160,7 +162,7 @@ function ServicesGrid({ style: variant = "list", density, accent }) {
         <SectionHeader
           idx="02" label="What we build" accent={accent}
           title="Four shapes the work usually takes."
-          deck="Most projects look like one of these — or some mix of them. The point isn't the category, it's that we've shipped enough of each to know where the rocks are."
+          deck="Most projects are one of these, or a mix of them. Often a website for the public and a dashboard for the staff behind it."
         />
 
         {variant === "list" && <ServicesList accent={accent} />}
@@ -359,19 +361,19 @@ function ProcessSection({ density, accent }) {
   const py = pad(density, PY_CALM, PY_COMPACT);
   const steps = [
     { n: "01", t: "Conversation",
-      d: "A call, a coffee, an email thread — whatever works. We listen for the actual problem and what's already been tried.",
-      meta: "Free · 30–60 min",
+      d: "A call, a coffee, an email thread, whatever works. We listen for the actual problem and what's already been tried.",
+      meta: "Where it starts",
       tag: "Listen" },
-    { n: "02", t: "Shape",
-      d: "A short written shape — what we'd build, what we wouldn't, the timeline, the cost. You decide whether to proceed.",
-      meta: "1 week · fixed price",
+    { n: "02", t: "Strategy",
+      d: "A written plan: what we'd build, what we wouldn't, the timeline and the cost. You decide whether to go ahead.",
+      meta: "Plan + price in writing",
       tag: "Sketch" },
     { n: "03", t: "Build",
-      d: "Weekly check-ins, live preview links, no rituals or theatre. You see the work as it happens. Scope adjusts when it should.",
-      meta: "By the week · pause anytime",
+      d: "Live preview links from early on, so you see the work as it happens and can steer it before anything is final.",
+      meta: "Working previews",
       tag: "Ship" },
     { n: "04", t: "Hand-off",
-      d: "Code in your repo, infrastructure in your accounts, docs your team can read. We're available for as long as you need us.",
+      d: "Your team gets walked through it, you own what was built, and support and maintenance are there if you want them.",
       meta: "Yours to keep",
       tag: "Hand off" },
   ];
@@ -415,7 +417,7 @@ function ProcessSection({ density, accent }) {
         <SectionHeader
           idx="03" label="Process" accent={accent}
           title="How we work, in four steps."
-          deck="No proposal-document theatre, no kickoff slides. The work starts the day you say go."
+          deck="Plain-English plans, a clear price up front, and working software you can try along the way."
         />
 
         <div className="reveal ovlk-process-grid" style={{
@@ -720,40 +722,35 @@ function VisualHandoff({ accent }) {
 
 /* ---------- Selected work ---------- */
 const CASES = [
+  { client: "Ventura Forward", year: 2026, status: "Active",
+    title: "A client dashboard and portal for a community organization",
+    summary: "Ventura Forward needed a reliable way to keep track of its clients, and those clients were asking for more transparency. Overlook Strategy worked out the plan; Overlook Tech built the software at the centre of it: a dashboard for staff and a portal for clients.",
+    points: [
+      "Every client, package and conversation in one place",
+      "An inbox that flags any client with no contact in 14+ days",
+      "Stripe invoices sent on schedule, with failed payments flagged",
+      "Monthly performance reports, generated as PDFs and sent",
+      "Clients emailed automatically when they're featured",
+      "Sign-up to invoice to welcome email to portal access, hands-free",
+      "Eleven guardrails, including demo mode, 30-day undo and an audit log",
+    ],
+    tags: ["Strategy", "Staff dashboard", "Client portal", "Stripe", "Automation"],
+    graphic: "dashboard", tone: "rgba(107,138,174,0.10)", color: "#6b8aae",
+  },
   { client: "Pier and Point", year: 2026, status: "Live",
-    title: "An independent newsroom for Ventura County",
-    summary: "Our own publication, built and run in-house. Civic, coastal and public-safety beats from Ojai to Thousand Oaks, the Harbor Watch investigative series, a 7 a.m. Morning Brief newsletter, and Pier+ reader memberships at $3 a month.",
-    tags: ["Editorial", "Newsletter", "Memberships", "Next.js"],
+    title: "An independent newsroom with an automated pipeline",
+    summary: "Our own local news publication for Ventura County, from Ojai to Thousand Oaks. Behind it is an AI-assisted pipeline that does the slow reading, while a person makes every editorial call.",
+    points: [
+      "Council agendas, planning packets and records requests summarized into drafts",
+      "Public meetings transcribed",
+      "Claims cross-checked against the source documents",
+      "Nothing publishes without a named editor's sign-off",
+      "A daily Morning Brief newsletter and Pier+ reader memberships",
+    ],
+    tags: ["Website", "AI pipeline", "Newsletter", "Memberships"],
     url: "https://pierandpoint.com", linkLabel: "pierandpoint.com",
     graphic: "editorial", tone: "rgba(109,176,154,0.10)", color: "#6db09a",
   },
-  { client: "Ventura Forward", year: 2026, status: "Active",
-    title: "An operations system for a Ventura agency",
-    summary: "One dashboard in place of sticky notes and three Notion tabs. Stripe invoices go out on the 1st, a shared inbox flags any client who's gone quiet for 14 days, monthly reports build and send themselves, and eleven guardrails mean anyone on the team can use it without breaking it.",
-    tags: ["Web app", "Stripe billing", "Postgres", "Automation"],
-    graphic: "dashboard", tone: "rgba(107,138,174,0.10)", color: "#6b8aae",
-  },
-  { client: "Sømliøya", year: 2026, status: "Shipped",
-    title: "A bilingual site for a private island in Norway",
-    summary: "A retreat in the Trondheim fjord, with no roads and no cars. The site runs in English and Norwegian, has a real-time 3D model of the island built from satellite data, and gives the owners a CMS they can update themselves.",
-    tags: ["Website", "EN / NO", "3D map", "Headless CMS"],
-    url: "https://somlioya-nextjs.vercel.app", linkLabel: "View site",
-    graphic: "contours", tone: "rgba(142,126,170,0.10)", color: "#8e7eaa",
-  },
-  { client: "S/V Sealth", year: 2026, status: "Shipped",
-    title: "A voyage log for a hand-built Rustler 42",
-    summary: "A home for a blue-water sailboat built in Falmouth, Cornwall: dispatches from the log, a photo gallery, the boat's specifications, and links out to the film and press it's been featured in.",
-    tags: ["Website", "Editorial", "Gallery"],
-    url: "https://rustler-yachts-redesign.vercel.app", linkLabel: "View site",
-    graphic: "sail", tone: "rgba(176,116,122,0.10)", color: "#b0747a",
-  },
-];
-
-/* Smaller index of other work, below the featured rows */
-const ALSO = [
-  { client: "Grannen Lodge", what: "Website for a Nordic retreat lodge, editable by the owners", status: "Shipped",
-    url: "https://grannen-lodge.vercel.app" },
-  { client: "Johnson Aviation", what: "Airport-planning consultancy site with an interactive 3D case study", status: "In progress" },
 ];
 
 function FeaturedWork({ density, accent }) {
@@ -764,8 +761,8 @@ function FeaturedWork({ density, accent }) {
       <div className="ovlk-pad" style={{ maxWidth: "82rem", margin: "0 auto", padding: "0 36px" }}>
         <SectionHeader
           idx="04" label="Selected work" accent={accent}
-          title="A short list, on purpose."
-          deck="Recent and still running: a newsroom, an operations system, and sites for places people care about. Real software in real use, and most of it you can open today."
+          title="Two projects, in detail."
+          deck="A client system for Ventura Forward, and our own newsroom. The first is private, so it's described here rather than linked. The second you can open today."
         />
 
         <div className="reveal" style={{ marginTop: 64 }}>
@@ -833,6 +830,21 @@ function FeaturedWork({ density, accent }) {
                       fontFamily: "'Geist', sans-serif",
                       fontSize: 15.5, lineHeight: 1.6, color: TEXT_SOFT,
                     }}>{c.summary}</p>
+                    {c.points && (
+                      <ul style={{ listStyle: "none", padding: 0, margin: "20px 0 0", maxWidth: "34rem" }}>
+                        {c.points.map((pt) => (
+                          <li key={pt} style={{
+                            display: "grid", gridTemplateColumns: "14px 1fr", gap: 10,
+                            padding: "5px 0",
+                            fontFamily: "'Geist', sans-serif", fontSize: 14.5, lineHeight: 1.5,
+                            color: TEXT_MUTE,
+                          }}>
+                            <span aria-hidden="true" style={{ color: c.color }}>—</span>
+                            <span>{pt}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <div style={{ marginTop: 24, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                       {c.tags.map((t) => (
                         <span key={t} style={{
@@ -867,45 +879,6 @@ function FeaturedWork({ density, accent }) {
           })}
         </div>
 
-        {/* Also shipped — compact index */}
-        <div className="reveal" style={{ marginTop: 56 }}>
-          <p style={{ ...META, color: TEXT_MUTE, margin: "0 0 8px" }}>Also</p>
-          <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-            {ALSO.map((w) => {
-              const inner = (
-                <>
-                  <span style={{
-                    fontFamily: "'Geist', sans-serif", fontWeight: 500, fontSize: 17,
-                    letterSpacing: "-0.015em", color: TEXT,
-                  }}>{w.client}</span>
-                  <span className="ovlk-also-what" style={{
-                    fontFamily: "'Geist', sans-serif", fontSize: 14.5, lineHeight: 1.5,
-                    color: TEXT_MUTE,
-                  }}>{w.what}</span>
-                  <span style={{ ...META_SM, color: TEXT_DEEP, whiteSpace: "nowrap" }}>
-                    {w.status}{w.url ? " ↗" : ""}
-                  </span>
-                </>
-              );
-              const rowStyle = {
-                display: "grid", gridTemplateColumns: "220px 1fr auto",
-                gap: 24, alignItems: "baseline",
-                padding: "20px 0", borderBottom: RULE,
-                textDecoration: "none", color: "inherit",
-              };
-              return (
-                <li key={w.client}>
-                  {w.url ? (
-                    <a className="ovlk-also-row" href={w.url} target="_blank" rel="noopener noreferrer"
-                       aria-label={`${w.client} (opens in a new tab)`} style={rowStyle}>{inner}</a>
-                  ) : (
-                    <div className="ovlk-also-row" style={rowStyle}>{inner}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
       </div>
     </section>
   );
@@ -954,42 +927,7 @@ function CaseGraphic({ color, variant }) {
       </svg>
     );
   }
-  if (variant === "contours") {
-    // island topography — nested contour rings
-    return (
-      <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" style={svgStyle}>
-        <g stroke={color} strokeWidth="1" fill="none" opacity="0.75">
-          {[0, 1, 2, 3, 4, 5].map((k) => (
-            <path key={k} transform={`translate(200 150) scale(${1 - k * 0.15}) translate(-200 -150)`}
-              d="M70,160 C80,90 160,60 230,75 C300,90 345,130 330,180 C315,230 240,245 170,235 C100,225 62,205 70,160 Z" />
-          ))}
-        </g>
-        <g fill={color} opacity="0.6">
-          <circle cx="205" cy="152" r="3" />
-        </g>
-        <g stroke={color} strokeWidth="1" opacity="0.35">
-          <line x1="0" y1="40" x2="400" y2="40" strokeDasharray="2 6" />
-          <line x1="0" y1="265" x2="400" y2="265" strokeDasharray="2 6" />
-        </g>
-      </svg>
-    );
-  }
-  // "sail" — mainsail + jib over a horizon line
-  return (
-    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" style={svgStyle}>
-      <g stroke={color} strokeWidth="1" fill="none" opacity="0.75">
-        <line x1="200" y1="40" x2="200" y2="220" />
-        <path d="M204,46 L204,212 L300,212 Z" />
-        <path d="M196,60 L196,206 L120,206 Z" />
-        <path d="M130,222 L290,222 L272,240 L150,240 Z" />
-      </g>
-      <g stroke={color} strokeWidth="1" opacity="0.45">
-        <line x1="20" y1="250" x2="380" y2="250" />
-        <line x1="60" y1="262" x2="340" y2="262" strokeDasharray="10 8" />
-        <line x1="100" y1="274" x2="300" y2="274" strokeDasharray="6 10" />
-      </g>
-    </svg>
-  );
+  return null;
 }
 
 Object.assign(window, { IntroBlock, ServicesGrid, ProcessSection, FeaturedWork, SectionHeader, META, META_SM, RULE, TEXT, TEXT_SOFT, TEXT_MUTE, TEXT_DEEP });

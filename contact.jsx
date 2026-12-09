@@ -23,15 +23,15 @@ const TEXT_C_DEEP  = "rgba(255,255,255,0.35)";
 const RULE_C       = "1px solid rgba(255,255,255,0.10)";
 
 const KINDS = [
-  { id: "website",    icon: "◇", label: "Website",            sub: "Marketing, editorial, e-commerce, booking" },
+  { id: "website",    icon: "◇", label: "Website",            sub: "Business sites, editorial, newsletters" },
   { id: "app",        icon: "◈", label: "Web app / dashboard", sub: "Internal tools, portals, reporting" },
   { id: "automation", icon: "◉", label: "Automation",         sub: "Pipelines, integrations, scheduled jobs" },
-  { id: "infra",      icon: "◎", label: "Infrastructure",     sub: "Hosting, deploys, monitoring" },
+  { id: "infra",      icon: "◎", label: "Infrastructure",     sub: "Hosting, domains, databases" },
   { id: "unsure",     icon: "◌", label: "Not sure yet",       sub: "Let's start with a conversation" },
 ];
 
 const TIMELINES = ["This month", "1–3 months", "3–6 months", "Just exploring"];
-const BUDGETS   = ["Under 10k", "10–25k", "25–50k", "50k+", "Not sure"];
+const BUDGETS   = ["Under $5k", "$5–10k", "$10–25k", "$25k+", "Not sure"];
 
 /* ------------------------------------------------------------
    Form delivery config
@@ -43,7 +43,7 @@ const BUDGETS   = ["Under 10k", "10–25k", "25–50k", "50k+", "Not sure"];
    form is never a dead end, even before a backend is wired up.
    ------------------------------------------------------------ */
 const FORM_ENDPOINT = ""; // e.g. "https://formspree.io/f/abcdwxyz"
-const STUDIO_EMAIL  = "studio@ovlk.tech";
+const STUDIO_EMAIL  = "info@overlookstrategy.com";
 
 function buildMailto({ kind, timeline, budget, name, email, details }) {
   const k = KINDS.find((x) => x.id === kind);
@@ -114,8 +114,9 @@ function ContactSection({ density, accent }) {
             fontFamily: "'Geist', sans-serif", fontSize: 18, lineHeight: 1.55,
             color: TEXT_C_SOFT, letterSpacing: "-0.005em",
           }}>
-            We take a few projects at a time. Tell us what you're shaping and
-            we'll come back to you within a working day — usually the same one.
+            Tell us what's getting in the way: a website that isn't working, a team
+            running on spreadsheets, clients asking for more visibility. We'll reply
+            personally.
           </p>
           <div className="ovlk-cta-row" style={{ display: "flex", justifyContent: "flex-end" }}>
             <a href="/start"
@@ -145,15 +146,16 @@ function ContactSection({ density, accent }) {
           display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 48,
         }}>
           {[
-            { label: "Channels", value: "Form, email, or phone" },
-            { label: "Email",    value: "studio@ovlk.tech", href: "mailto:studio@ovlk.tech" },
-            { label: "Studio",   value: "Ventura, California" },
-            { label: "Response", value: "Within a working day" },
+            { label: "Channels", value: "Form or email" },
+            { label: "Email",    value: STUDIO_EMAIL, href: `mailto:${STUDIO_EMAIL}` },
+            { label: "Based in", value: "Ventura, California" },
+            { label: "Part of",  value: "Overlook Strategy", href: "https://www.overlookstrategy.com" },
           ].map((col) => (
             <div key={col.label}>
               <p style={{ ...META_C, color: TEXT_C_MUTE, margin: 0 }}>{col.label}</p>
               {col.href ? (
                 <a href={col.href}
+                  {...(col.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                   className="ovlk-link-sweep"
                   style={{
                     display: "inline-block", marginTop: 18,
@@ -400,8 +402,8 @@ function StepShape({ timeline, setTimeline, budget, setBudget, accent }) {
           fontFamily: "'Geist', sans-serif", fontSize: 13.5, lineHeight: 1.55,
           color: TEXT_C_MUTE,
         }}>
-          Rough range only — we'll shape the actual scope with you. We bill by the week
-          and you can pause anytime.
+          Rough range only. We'll shape the actual scope and price with you, in writing,
+          before any work starts.
         </p>
       </div>
     </div>
@@ -489,7 +491,7 @@ function StepSent({ accent, summary, viaEmail, onReset }) {
         lineHeight: 1.15, color: "#fff",
       }}>{viaEmail
         ? `We've opened an email for you, ${summary.name || "friend"} — just hit send.`
-        : `Thanks, ${summary.name || "friend"} — we'll be in touch within a working day.`}</h3>
+        : `Thanks, ${summary.name || "friend"} — we'll be in touch soon.`}</h3>
       {viaEmail && (
         <p style={{
           marginTop: 14, maxWidth: "42ch",
@@ -580,7 +582,7 @@ function Footer({ accent }) {
             fontFamily: "'Geist', sans-serif",
             fontSize: 14, lineHeight: 1.6, color: TEXT_C_MUTE,
           }}>
-            Practical software for business owners. A small studio in Ventura, California.
+            The software and web division of Overlook Strategy, based in Ventura, California.
           </p>
         </div>
 
@@ -604,7 +606,7 @@ function Footer({ accent }) {
         </div>
 
         <div style={{ gridColumn: "span 3" }}>
-          <p style={{ ...META_C, color: TEXT_C_DEEP, margin: 0 }}>Studio</p>
+          <p style={{ ...META_C, color: TEXT_C_DEEP, margin: 0 }}>Based in</p>
           <p style={{
             marginTop: 16,
             fontFamily: "'Geist', sans-serif", fontSize: 13, lineHeight: 1.6,
@@ -621,18 +623,18 @@ function Footer({ accent }) {
           <p style={{ ...META_C, color: TEXT_C_DEEP, margin: 0 }}>Channels</p>
           <ul style={{ marginTop: 16, padding: 0, listStyle: "none" }}>
             <li style={{ marginTop: 10 }}>
-              <a href="mailto:studio@ovlk.tech"
+              <a href={`mailto:${STUDIO_EMAIL}`}
                 className="ovlk-link-sweep"
                 style={{
                   fontFamily: "'Geist', sans-serif", fontSize: 13,
-                }}>studio@ovlk.tech ↗</a>
+                }}>{STUDIO_EMAIL} ↗</a>
             </li>
             <li style={{ marginTop: 10 }}>
-              <a href="#" onClick={(e) => e.preventDefault()}
+              <a href="https://www.overlookstrategy.com" target="_blank" rel="noopener noreferrer"
                 className="ovlk-link-sweep"
                 style={{
                   fontFamily: "'Geist', sans-serif", fontSize: 13,
-                }}>GitHub ↗</a>
+                }}>Overlook Strategy ↗</a>
             </li>
           </ul>
         </div>
@@ -645,7 +647,7 @@ function Footer({ accent }) {
           ...META_C, fontSize: 10, letterSpacing: "0.28em", color: TEXT_C_DEEP,
         }}>
           <span>© 2026 · OVLK Tech · Overlook Strategy</span>
-          <span>v0.1 // built at the coast</span>
+          <span>Ventura, California</span>
         </div>
       </div>
     </footer>
