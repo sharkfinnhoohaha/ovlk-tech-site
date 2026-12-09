@@ -307,7 +307,7 @@
   transition: border-color 200ms ease, background 200ms ease;
 }
 .pform textarea { resize: vertical; min-height: 128px; }
-.pform input::placeholder, .pform textarea::placeholder { color: rgba(255, 255, 255, 0.3); }
+.pform input::placeholder, .pform textarea::placeholder { color: rgba(255, 255, 255, 0.42); }
 @media (hover: hover) { .pform input:hover, .pform textarea:hover { border-bottom-color: rgba(255, 255, 255, 0.34); } }
 .pform input:focus, .pform textarea:focus { border-bottom-color: var(--accent); }
 .pf-field.has-error input, .pf-field.has-error textarea { border-bottom-color: #e0806a; }

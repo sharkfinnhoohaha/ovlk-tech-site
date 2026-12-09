@@ -5,7 +5,8 @@ import { Button } from "./ui.jsx";
 /* Case card — the whole card is one link. Its artwork shares a
    view-transition-name with the case-study header, so it morphs
    into place when you open it. */
-export function CaseCard({ c, compact = false }) {
+export function CaseCard({ c, compact = false, headingLevel = 3 }) {
+  const H = `h${headingLevel}`;
   return (
     <a href={c.path} className={`ccard${compact ? " ccard--compact" : ""}`}>
       <CaseArt variant={c.graphic} color={c.color} tone={c.tone} name={`art-${c.id}`} className="ccard__art" />
@@ -15,7 +16,7 @@ export function CaseCard({ c, compact = false }) {
           <span className="ccard__sep">·</span>
           <span className="status"><span className="status__dot" />{c.status}</span>
         </p>
-        <h3 className="ccard__title">{c.cardTitle}</h3>
+        <H className="ccard__title">{c.cardTitle}</H>
         {!compact && <p className="ccard__summary">{c.summary}</p>}
         <span className="ccard__more">
           Read the case study <span className="ccard__arrow" aria-hidden="true">→</span>

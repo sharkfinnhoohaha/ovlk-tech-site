@@ -31,7 +31,8 @@ export default function Approach() {
         </p>
       </section>
 
-      <section className="wrap principles reveal">
+      <section className="wrap principles reveal" aria-labelledby="principles-h">
+        <h2 id="principles-h" className="sr-only">Principles</h2>
         {PRINCIPLES.map(([n, h, p]) => (
           <div key={n} className="principle">
             <span className="principle__n">{n}</span>

@@ -47,8 +47,8 @@
   --accent-ink: #0b0f19;
   --text: #fff;
   --text-soft: rgba(255, 255, 255, 0.78);
-  --text-mute: rgba(255, 255, 255, 0.56);
-  --text-deep: rgba(255, 255, 255, 0.36);
+  --text-mute: rgba(255, 255, 255, 0.6);
+  --text-deep: rgba(255, 255, 255, 0.5);
   --rule: rgba(255, 255, 255, 0.1);
   --rule-strong: rgba(255, 255, 255, 0.2);
 

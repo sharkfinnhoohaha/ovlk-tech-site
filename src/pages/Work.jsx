@@ -12,7 +12,7 @@ export default function Work() {
       />
       <section className="wrap work-list">
         {CASES.map((c) => (
-          <div key={c.id} className="reveal"><CaseCard c={c} /></div>
+          <div key={c.id} className="reveal"><CaseCard c={c} headingLevel={2} /></div>
         ))}
       </section>
       <CtaBand />
